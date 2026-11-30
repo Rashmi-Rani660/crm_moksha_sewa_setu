@@ -212,13 +212,12 @@ export default function SA008Users() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Main — admin & user register */}
         {mainPanel && (
           <Panel
             title="Admin & user register"
             note={`(${filtered.length})`}
-            className="lg:min-h-0 lg:flex-[376_1_0]"
             bodyClassName="flex flex-col px-[10px] pt-[8px]"
             action={
               <div className="hidden items-center gap-[8px] lg:flex">

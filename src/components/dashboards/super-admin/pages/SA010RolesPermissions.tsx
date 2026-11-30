@@ -131,9 +131,9 @@ export default function SA010RolesPermissions() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {tab === "Change History" ? (
-          <Panel title="Change history" className="lg:min-h-0 lg:flex-1" bodyClassName="flex flex-col pt-[6px]">
+          <Panel title="Change history" bodyClassName="flex flex-col pt-[6px]">
             <KV k="Finance approve set to Conditional for Admin" v="24 Nov, 11:32 AM • Applied" className="py-[6px]" />
             <KV k="Profile 'Operations Admin' updated" v="24 Nov, 10:48 AM • Applied" className="py-[6px]" />
             <KV k="Self-escalation prevention enabled org-wide" v="23 Nov, 02:10 PM • Applied" className="py-[6px]" />
@@ -196,14 +196,14 @@ export default function SA010RolesPermissions() {
             )}
 
             {showRight && (
-              <div className="flex min-h-0 flex-col gap-[10px]">
-                <Panel title="Access level summary" className="lg:min-h-0 lg:flex-[24_1_0]" bodyClassName="flex flex-col gap-[4px] pt-[4px]">
+              <div className="flex flex-col gap-[10px]">
+                <Panel title="Access level summary" bodyClassName="flex flex-col gap-[4px] pt-[4px]">
                   {levelSummary.map(([k, v]) => (
                     <KV key={k} k={k} v={v} className="py-[3px]" />
                   ))}
                 </Panel>
 
-                <Panel title="Scope & security" className="lg:min-h-0 lg:flex-[42_1_0]" bodyClassName="flex flex-col justify-between py-[4px]">
+                <Panel title="Scope & security" bodyClassName="flex flex-col justify-between py-[4px]">
                   {scopeChecks.map((label) => {
                     const on = checks[label];
                     return (
@@ -233,7 +233,7 @@ export default function SA010RolesPermissions() {
                   })}
                 </Panel>
 
-                <Panel title="Effective access preview" className="lg:min-h-0 lg:flex-[34_1_0]" bodyClassName="flex flex-col gap-[3px] pt-[4px]">
+                <Panel title="Effective access preview" bodyClassName="flex flex-col gap-[3px] pt-[4px]">
                   {effective.map(([k, v]) => (
                     <KV
                       key={k}

@@ -49,8 +49,8 @@ export default function SA056RoleTraining() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Required learning plan" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Required learning plan" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="overflow-x-auto rounded-[8px] border border-[#e3e7ef]">
               <table className="w-full min-w-max border-collapse">
                 <thead>
@@ -83,7 +83,7 @@ export default function SA056RoleTraining() {
             </div>
           </Panel>
 
-          <Panel title="Enrolment workflow" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Enrolment workflow" bodyClassName="pt-[6px]">
             <Sa51Lifecycle
               steps={["Preview", "Check prerequisites", "Approve", "Assign", "Track"]}
               meta={[
@@ -94,8 +94,8 @@ export default function SA056RoleTraining() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Assignment configuration" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Assignment configuration" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Access level", "User"],
@@ -115,7 +115,7 @@ export default function SA056RoleTraining() {
             </div>
           </Panel>
 
-          <Panel title="Assignment safeguards" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Assignment safeguards" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Due date", "Required"],

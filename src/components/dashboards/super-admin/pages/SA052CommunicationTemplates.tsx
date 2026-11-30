@@ -123,8 +123,8 @@ export default function SA052CommunicationTemplates() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Communication template register" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Communication template register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -175,7 +175,7 @@ export default function SA052CommunicationTemplates() {
             </div>
           </Panel>
 
-          <Panel title="Template lifecycle" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Template lifecycle" bodyClassName="pt-[6px]">
             <Sa51Lifecycle
               steps={["Draft", "Validate variables", "Test", "Approve", "Publish"]}
               meta={[
@@ -186,8 +186,8 @@ export default function SA052CommunicationTemplates() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title={`Selected template · ${selected.id}`} className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title={`Selected template · ${selected.id}`} bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="flex flex-col gap-[10px]">
               <div className="rounded-[8px] border border-[#dce4f2] bg-[#f4f7fd] px-[11px] py-[10px] text-[14.5px] leading-[1.45] text-[#1a1d36]">
                 {selected.body}
@@ -210,7 +210,7 @@ export default function SA052CommunicationTemplates() {
             </div>
           </Panel>
 
-          <Panel title="Delivery safeguards" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Delivery safeguards" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["WhatsApp", "Opt-in and approved template"],

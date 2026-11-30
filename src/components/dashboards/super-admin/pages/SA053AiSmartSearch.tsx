@@ -69,8 +69,8 @@ export default function SA053AiSmartSearch() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Search results · authorised scope" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Search results · authorised scope" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <div className="mb-[8px] flex items-center gap-[8px]">
                 <input
@@ -128,7 +128,7 @@ export default function SA053AiSmartSearch() {
             </div>
           </Panel>
 
-          <Panel title="Search filters & sources" className="lg:flex-1">
+          <Panel title="Search filters & sources">
             <div className="flex flex-wrap gap-[6px]">
               {filterChips.map((c) => {
                 const on = chip === c;
@@ -160,8 +160,8 @@ export default function SA053AiSmartSearch() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="AI answer · cited sources" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="AI answer · cited sources" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="rounded-[8px] border border-[#dce4f2] bg-[#f4f7fd] px-[11px] py-[10px] text-[14.5px] leading-[1.45] text-[#1a1d36]">
               <p>Legal clearance is required before dispatch. If documents are missing, contact the responsible Admin.</p>
               <p className="mt-[6px] font-semibold text-[#0b0c36]">
@@ -177,7 +177,7 @@ export default function SA053AiSmartSearch() {
             />
           </Panel>
 
-          <Panel title="Privacy & access" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Privacy & access" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Restricted records", "Do not reveal existence"],

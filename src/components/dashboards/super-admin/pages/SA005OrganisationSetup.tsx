@@ -93,7 +93,7 @@ export default function SA005OrganisationSetup() {
   const showPolicies = tab === "Organisation profile" || tab === "Policies";
 
   const profile = tab === "Organisation profile";
-  const cols = profile ? "lg:grid-cols-3 lg:[grid-template-rows:repeat(2,minmax(0,1fr))]" : "lg:grid-cols-2 lg:[grid-template-rows:minmax(0,1fr)]";
+  const cols = profile ? "lg:grid-cols-3" : "lg:grid-cols-2";
 
   return (
     <SuperAdminFrame active="organisation-setup">
@@ -118,7 +118,7 @@ export default function SA005OrganisationSetup() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className={`grid gap-[10px] ${cols} lg:min-h-0 lg:flex-1`}>
+      <div className={`grid gap-[10px] ${cols} lg:flex-1`}>
         {showInfo && (
           <Panel title="Organisation information" bodyClassName="flex flex-col pt-[4px]">
             <div className="flex flex-col gap-[4px]">

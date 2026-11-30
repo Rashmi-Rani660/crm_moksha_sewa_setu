@@ -60,7 +60,7 @@ export function Screen({
   const siblings = picker.filter((s) => !s.section || s.section === active);
   return (
     <SuperAdminFrame active={active}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0">
+      <div className="flex flex-1 flex-col gap-3 lg:gap-0">
         {/* heading */}
         <div className="flex flex-col gap-3 lg:h-[46px] lg:shrink-0 lg:flex-row lg:items-start lg:gap-[12px]">
           <div className="flex min-w-0 items-start gap-[8px]">
@@ -129,7 +129,7 @@ export function Screen({
           })}
         </div>
 
-        <div className="flex min-h-0 flex-col gap-3 lg:mt-[12px] lg:flex-1">{children}</div>
+        <div className="flex flex-col gap-3 lg:mt-[12px] lg:flex-1">{children}</div>
       </div>
     </SuperAdminFrame>
   );

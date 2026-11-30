@@ -78,8 +78,8 @@ export default function SA051AiCostUsage() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Channel-wise usage ledger" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Channel-wise usage ledger" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -125,7 +125,7 @@ export default function SA051AiCostUsage() {
             </div>
           </Panel>
 
-          <Panel title="Daily AI cost trend · demo (₹)" className="lg:flex-1">
+          <Panel title="Daily AI cost trend · demo (₹)">
             <div className="grid grid-cols-6 items-end gap-[12px] pt-[6px]">
               {dailyTrend.map((d) => {
                 const height = Math.round((d.val / 400) * 64);
@@ -147,8 +147,8 @@ export default function SA051AiCostUsage() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Budget & spending controls" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Budget & spending controls" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Monthly budget", "₹15,000"],
@@ -169,7 +169,7 @@ export default function SA051AiCostUsage() {
             </div>
           </Panel>
 
-          <Panel title="Forecast & safeguards" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Forecast & safeguards" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Month-end forecast", "₹9,750 · illustrative"],

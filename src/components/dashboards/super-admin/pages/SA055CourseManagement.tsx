@@ -69,8 +69,8 @@ export default function SA055CourseManagement() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Course library" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Course library" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -121,7 +121,7 @@ export default function SA055CourseManagement() {
             </div>
           </Panel>
 
-          <Panel title="Module sequence" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Module sequence" bodyClassName="pt-[6px]">
             <Sa51Lifecycle
               steps={["Introduction", "Legal clearance", "Field process", "Assessment", "Review"]}
               meta={[
@@ -132,8 +132,8 @@ export default function SA055CourseManagement() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title={`Course builder · ${selected.id}`} className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title={`Course builder · ${selected.id}`} bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Selected course", selected.title],
@@ -156,7 +156,7 @@ export default function SA055CourseManagement() {
             </div>
           </Panel>
 
-          <Panel title="Publication controls" className="lg:flex-1" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+          <Panel title="Publication controls" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Content owner", "Operations Admin"],

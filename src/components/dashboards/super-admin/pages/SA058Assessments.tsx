@@ -68,8 +68,8 @@ export default function SA058Assessments() {
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
       <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Assessment register" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Assessment register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -116,7 +116,7 @@ export default function SA058Assessments() {
             </div>
           </Panel>
 
-          <Panel title="Assessment outcome · demo" className="lg:flex-1">
+          <Panel title="Assessment outcome · demo">
             <Sa51ProgressBar label="Passed · 30 of 42" pct={71.4} />
             <Sa51KvList
               rows={[
@@ -128,8 +128,8 @@ export default function SA058Assessments() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Assessment & certificate preview" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Assessment & certificate preview" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="rounded-[8px] border border-[#dce4f2] bg-[#f4f7fd] px-[12px] py-[14px] text-center text-[14px] leading-[1.5] text-[#1a1d36]">
               <p className="font-bold tracking-[0.2px] text-[#0b0c36]">SEWA SETU · TRAINING CERTIFICATE</p>
               <p className="mt-[8px]">Demo Learner · Free last-rites SOP</p>
@@ -149,7 +149,7 @@ export default function SA058Assessments() {
             </div>
           </Panel>
 
-          <Panel title="Certification controls" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Certification controls" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Attempts / question version", "Recorded"],

@@ -114,7 +114,7 @@ export default function SA006CityZone() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Top row — city list + geographical hierarchy */}
         {topRow && (
           <div

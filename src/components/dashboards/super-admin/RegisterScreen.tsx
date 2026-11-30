@@ -176,7 +176,7 @@ export default function RegisterScreen({ spec }: { spec: ScreenSpec }) {
 
   return (
     <SuperAdminFrame active={spec.active}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0">
+      <div className="flex flex-1 flex-col gap-3 lg:gap-0">
         {/* heading */}
         <div className="flex flex-col gap-3 lg:h-[48px] lg:flex-row lg:items-start lg:gap-[12px]">
           <div className="flex min-w-0 items-start gap-[8px]">
