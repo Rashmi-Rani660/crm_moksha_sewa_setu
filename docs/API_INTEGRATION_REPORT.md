@@ -93,4 +93,131 @@ SA-026…037; SA-038 outside its planner portion; SA-039…063; SA-066…072 and
 - A TypeScript AST comparison against integration baseline 86edc49 found zero changed className expressions across the modified TSX files. Static JSX text differences were data/status values, session identity and the existing empty-message slot; screen labels/layouts were retained. This is a source-level check, not a browser visual comparison.
 - Runtime API/browser testing was not performed after the user deferred it. No claim of production readiness or every-button verification is made.
 
-Per-file notes and the final diff stat are recorded below when the stabilization checks finish.
+Per-file source notes (relative to integration baseline 86edc49):
+
+
+| File | Change |
+| --- | --- |
+| `src/components/dashboards/TopBar.tsx` | Real session identity; guarded notification mutations and visible errors. |
+| `src/components/dashboards/admin/AdScreen.tsx` | Pass live DSL values/actions into the existing renderer; preserve later phases. |
+| `src/components/dashboards/super-admin/RegisterScreen.tsx` | Optional event action callback for the planner portion. |
+| `src/components/dashboards/super-admin/kit.tsx` | Backward-compatible disabled controls, real identity or file-byte/form-field bindings. |
+| `src/components/dashboards/super-admin/pages/SA001Dashboard.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA002LiveOperations.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA003Notifications.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA004Approvals.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA005OrganisationSetup.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA006CityZone.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA007Departments.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA008Users.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA009CreateUser.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA010RolesPermissions.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA011ReportingHierarchy.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA012MasterData.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA013LeadsRequests.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA014RequestDetails.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA015CaseManagement.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA016CaseDetails.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA017Tasks.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA018CreateTask.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA019WorkflowBuilder.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA020SlaEscalation.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA038CalendarMeetings.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA064SessionMonitoring.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/SA065DeviceManagement.tsx` | Replace screen sample records with its mapped API sources; wire supported controls and disable unsupported actions. |
+| `src/components/dashboards/super-admin/pages/sa02x/SaScreen2.tsx` | Conditionally bind SA-021?025 data/actions and neutral unsupported values. |
+| `src/components/dashboards/super-admin/pages/sa02x/types.ts` | Optional neutral display value for existing percentage bars; older screens remain compatible. |
+| `src/components/dashboards/super-admin/pages/sa07x/SaScreen.tsx` | Bind only SA-073 audit data/search; preserve other SA-07x screens. |
+| `src/components/dashboards/super-admin/screen-kit.tsx` | Disabled button and named form-field support without class changes. |
+| `src/components/dashboards/ui.tsx` | Guard zero/invalid donut totals against NaN SVG attributes. |
+| `src/components/dashboards/user/UserScreenKit.tsx` | Real identity on wired screens; preserve later-phase header behavior. |
+| `src/components/dashboards/user/pages/US011MyTasks.tsx` | Real own tasks, current-version accept/start and real execution links. |
+| `src/components/dashboards/user/pages/US012TaskExecution.tsx` | Real task checklist/evidence/remarks/submit and timeline. |
+| `src/components/dashboards/user/pages/US019VehicleMaterialRequests.tsx` | Actual trip/material submissions, server stock/readiness and retry deduplication. |
+| `src/components/dashboards/user/us/kit.tsx` | Backward-compatible disabled controls, real identity or file-byte/form-field bindings. |
+| `src/components/dashboards/user/us/screens-a.tsx` | US-001?005 live data and actions; unsupported widgets neutral. |
+| `src/components/dashboards/user/us/screens-b.tsx` | US-006?010 request/case forms, evidence bytes and closure actions. |
+| `src/lib/api/authorized.ts` | Refresh concurrency, session expiry and query invalidation. |
+| `src/lib/api/client.ts` | Multipart support, server success message and field issue details. |
+| `src/lib/api/invalidation.ts` | Notify mounted queries after writes and stale versions. |
+| `src/lib/api/useCrmAccess.ts` | Load current grants and skip disabled integration screens. |
+| `src/lib/api/useCrmMutation.ts` | Synchronous busy guard and server/field-error feedback. |
+| `src/lib/api/useCrmQuery.ts` | Abort safety, reload events and entity-safe cached results. |
+| `src/lib/crm/bindScreens.ts` | Preserve DSL blocks, replacing runtime slots with source-backed or neutral values. |
+| `src/lib/crm/data.ts` | Defensive record/count/paise/time helpers; real-record native pickers. |
+| `src/lib/crm/formFields.ts` | Native field validity mapped to backend validation paths. |
+| `src/lib/crm/navigation.ts` | Existing entity routes with real IDs and resource kind. |
+| `src/lib/crm/screenSources.ts` | Explicit enabled-screen endpoint registry and resource tab selection. |
+| `src/lib/crm/tableValues.ts` | API view-field to existing column mapping; missing values remain neutral. |
+| `src/lib/crm/useDashboardData.ts` | Permission-gated role-aware summaries and dashboard metrics. |
+| `src/lib/crm/useDslData.ts` | Conditional list/detail/extra sources, selected record, live polling and client date. |
+| `src/lib/crm/useOperations.ts` | Request/case/task sources and explicit versioned action contracts. |
+| `src/lib/crm/useResource.ts` | Shared list/detail/summary, permissions, upload and client date/selection helpers. |
+| `src/lib/crm/useScreenActions.ts` | Existing DSL buttons mapped to strict backend schemas; unsupported controls disabled. |
+| `src/lib/crm/useSessions.ts` | Own/selected-user sessions/devices and appropriately scoped revocation. |
+| `src/lib/crm/useWorkforce.ts` | Attendance/duty/leave/planner/handover sources and consent-limited GPS. |
+
+Diff stat is measured against the integration baseline, because the working branch already contains checkpoint commits made during the work.
+
+```text
+docs/API_INTEGRATION_REPORT.md                     |  96 +++++++
+ src/components/dashboards/TopBar.tsx               |  12 +-
+ src/components/dashboards/admin/AdScreen.tsx       |  71 +++--
+ .../dashboards/super-admin/RegisterScreen.tsx      |   4 +-
+ src/components/dashboards/super-admin/kit.tsx      |   3 +-
+ .../super-admin/pages/SA001Dashboard.tsx           | 159 ++++++-----
+ .../super-admin/pages/SA002LiveOperations.tsx      | 117 +++++---
+ .../super-admin/pages/SA003Notifications.tsx       |  42 ++-
+ .../super-admin/pages/SA004Approvals.tsx           |  26 +-
+ .../super-admin/pages/SA005OrganisationSetup.tsx   | 151 ++++++----
+ .../dashboards/super-admin/pages/SA006CityZone.tsx |  80 ++++--
+ .../super-admin/pages/SA007Departments.tsx         | 123 ++++----
+ .../dashboards/super-admin/pages/SA008Users.tsx    |  11 +-
+ .../super-admin/pages/SA009CreateUser.tsx          |  20 +-
+ .../super-admin/pages/SA010RolesPermissions.tsx    |   6 +-
+ .../super-admin/pages/SA011ReportingHierarchy.tsx  |  73 ++---
+ .../super-admin/pages/SA012MasterData.tsx          |  71 +++--
+ .../super-admin/pages/SA013LeadsRequests.tsx       |  97 ++++---
+ .../super-admin/pages/SA014RequestDetails.tsx      |  93 +++---
+ .../super-admin/pages/SA015CaseManagement.tsx      |  74 +++--
+ .../super-admin/pages/SA016CaseDetails.tsx         |  77 +++--
+ .../dashboards/super-admin/pages/SA017Tasks.tsx    |  70 ++---
+ .../super-admin/pages/SA018CreateTask.tsx          |  87 +++---
+ .../super-admin/pages/SA019WorkflowBuilder.tsx     |  56 ++--
+ .../super-admin/pages/SA020SlaEscalation.tsx       |  75 +++--
+ .../super-admin/pages/SA038CalendarMeetings.tsx    |  11 +-
+ .../super-admin/pages/SA064SessionMonitoring.tsx   |  72 ++---
+ .../super-admin/pages/SA065DeviceManagement.tsx    |  56 ++--
+ .../super-admin/pages/sa02x/SaScreen2.tsx          |  32 ++-
+ .../dashboards/super-admin/pages/sa02x/types.ts    |   2 +-
+ .../super-admin/pages/sa07x/SaScreen.tsx           |  30 +-
+ .../dashboards/super-admin/screen-kit.tsx          |   8 +-
+ src/components/dashboards/ui.tsx                   |   5 +-
+ src/components/dashboards/user/UserScreenKit.tsx   |   5 +-
+ .../dashboards/user/pages/US011MyTasks.tsx         |  79 ++---
+ .../dashboards/user/pages/US012TaskExecution.tsx   |  79 +++--
+ .../user/pages/US019VehicleMaterialRequests.tsx    | 108 +++++--
+ src/components/dashboards/user/us/kit.tsx          |  13 +-
+ src/components/dashboards/user/us/screens-a.tsx    | 206 +++++++------
+ src/components/dashboards/user/us/screens-b.tsx    | 229 ++++++++-------
+ src/lib/api/authorized.ts                          |  17 +-
+ src/lib/api/client.ts                              |  11 +-
+ src/lib/api/invalidation.ts                        |   6 +
+ src/lib/api/useCrmAccess.ts                        |  13 +
+ src/lib/api/useCrmMutation.ts                      |  34 +++
+ src/lib/api/useCrmQuery.ts                         |  17 +-
+ src/lib/crm/bindScreens.ts                         |  65 +++++
+ src/lib/crm/data.ts                                |  51 ++++
+ src/lib/crm/formFields.ts                          |  32 +++
+ src/lib/crm/navigation.ts                          |  30 ++
+ src/lib/crm/screenSources.ts                       |  51 ++++
+ src/lib/crm/tableValues.ts                         |  73 +++++
+ src/lib/crm/useDashboardData.ts                    |  45 +++
+ src/lib/crm/useDslData.ts                          | 157 ++++++++++
+ src/lib/crm/useOperations.ts                       | 157 ++++++++++
+ src/lib/crm/useResource.ts                         |  83 ++++++
+ src/lib/crm/useScreenActions.ts                    | 318 +++++++++++++++++++++
+ src/lib/crm/useSessions.ts                         |  32 +++
+ src/lib/crm/useWorkforce.ts                        |  95 ++++++
+ 59 files changed, 2770 insertions(+), 1146 deletions(-)
+```
