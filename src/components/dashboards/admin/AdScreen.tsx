@@ -653,7 +653,7 @@ const kpiTones: TileTone[] = ["blue", "green", "orange", "purple", "sky", "green
 const departments = ["Assigned departments", "Sewa operations", "Communication", "Field support", "Documentation"] as const;
 const periods = ["Today", "Week", "Month"] as const;
 
-const screenOptions = adScreens.map((x) => ({ value: x.code, label: x.title }));
+const screenOptions = adScreens.map((x) => ({ value: x.code, label: `${x.code} · ${x.title}` }));
 
 /** Message for an action button (placeholder until the module's API exists). */
 function actionMessage(label: string, id: string | undefined) {
@@ -737,12 +737,25 @@ function ScreenView({ s, active }: { s: Screen; active?: string }) {
       <div className="flex flex-col gap-3 lg:h-[50px] lg:shrink-0 lg:flex-row lg:items-center lg:gap-[14px]">
         <div className="min-w-0">
           <h1 className="text-[21px] font-medium leading-tight tracking-[-0.5px] text-[#0b0c36] lg:whitespace-nowrap lg:text-[24px] lg:leading-none">
-            {s.title}
+            {s.title} ({s.code})
           </h1>
           <p className="mt-[5px] text-[15px] font-normal leading-none text-[#141a4a] lg:text-[16px]">Admin / FY 2026–27 / Ghaziabad {viewScope ?? "· Assigned scope"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-[10px] lg:ml-auto lg:flex-nowrap">
-          {!viewSnapshot && !s.plain && <NativeSelect label="Department scope" value={dept} options={departments} onChange={setDept} className="w-[198px]" />}
+          {s.demo && (
+            <span className="inline-flex h-[28px] shrink-0 items-center rounded-[6px] border border-[#e8cf99] bg-[#fdf1d6] px-[10px] text-[12px] font-bold tracking-[0.3px] text-[#8a5300]">
+              DEMO DATA
+            </span>
+          )}
+          {!viewSnapshot && !s.plain && (
+            <NativeSelect
+              label="Department scope"
+              value={s.scopeOptions && !s.scopeOptions.includes(dept) ? s.scopeOptions[0] : dept}
+              options={s.scopeOptions ?? departments}
+              onChange={setDept}
+              className="w-[198px]"
+            />
+          )}
           <NativeSelect
             label="Switch screen"
             value={s.code}
@@ -813,10 +826,11 @@ function ScreenView({ s, active }: { s: Screen; active?: string }) {
           const widths = row.w ?? row.panels.map(() => 1);
           const pos = row.order ?? row.panels.map((_, i) => i);
           const display = row.panels.map((_, i) => i).sort((a, b) => pos[a] - pos[b]);
+          const cols = row.cols ? Array.from({ length: row.cols }, () => "minmax(0,1fr)").join(" ") : display.map((i) => `minmax(0,${widths[i]}fr)`).join(" ");
           return (
             <div
               key={ri}
-              style={{ "--g": row.h, "--cols": display.map((i) => `minmax(0,${widths[i]}fr)`).join(" ") } as CSSProperties}
+              style={{ "--g": row.h, "--cols": cols } as CSSProperties}
               className="grid min-h-0 grid-cols-1 gap-3 lg:[flex:var(--g)_1_0px] lg:gap-[10px] lg:[grid-template-columns:var(--cols)] lg:[grid-template-rows:minmax(0,1fr)]"
             >
               {row.panels.map((p, pi) => {
