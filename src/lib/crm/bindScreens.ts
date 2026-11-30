@@ -41,8 +41,17 @@ export function bindAdminScreen(screen: AdminScreen, data: Data, actions: Action
       default: return b;
     }
   }
-  return { ...screen, kpis: screen.kpis.map(k => ({ ...k, v: data.value(k.l) })),
-    rows: screen.rows.map(row => ({ ...row, panels: row.panels.map(panel => ({ ...panel, blocks: panel.blocks.map(b => block(b,panel.title)) })) })),
+  // The main layout and every alternate tab layout (tabRows / tabKpis / views) get the same live values,
+  // so no tab is left showing design placeholders.
+  const bindRows = (rows: AdminScreen["rows"]) => rows.map(row => ({ ...row, panels: row.panels.map(panel => ({ ...panel, blocks: panel.blocks.map(b => block(b,panel.title)) })) }));
+  const bindKpis = (kpis: AdminScreen["kpis"]) => kpis.map(k => ({ ...k, v: data.value(k.l) }));
+  const mapRecord = <T,>(rec: Record<string, T> | undefined, fn: (value: T) => T) => rec ? Object.fromEntries(Object.entries(rec).map(([key, value]) => [key, fn(value)])) : undefined;
+  return { ...screen,
+    kpis: bindKpis(screen.kpis),
+    rows: bindRows(screen.rows),
+    tabRows: mapRecord(screen.tabRows, bindRows),
+    tabKpis: mapRecord(screen.tabKpis, bindKpis),
+    views: mapRecord(screen.views, view => ({ ...view, kpis: bindKpis(view.kpis), rows: bindRows(view.rows) })),
   };
 }
 
