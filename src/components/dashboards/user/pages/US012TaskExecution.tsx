@@ -51,7 +51,7 @@ export default function US012TaskExecution() {
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:min-h-0 lg:flex-1 lg:[grid-template-columns:771fr_385fr] lg:[grid-template-rows:335fr_163fr] lg:gap-[12px]">
+      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:flex-1 lg:[grid-template-columns:771fr_385fr] lg:gap-[12px]">
         <UserPanel title="Task execution · TASK-026">
           <UserKVList
             rows={[

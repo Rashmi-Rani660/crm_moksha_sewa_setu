@@ -58,12 +58,12 @@ export default function US023Performance() {
 
       <UserTabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px] lg:mt-[7px]">
+      <div className="flex flex-1 flex-col gap-[10px] lg:mt-[7px]">
         {/* Top Row */}
         <div
-          className={`grid gap-[10px] lg:min-h-0 lg:flex-[365_1_0] ${
+          className={`grid gap-[10px] lg:flex-[365_1_0] ${
             showPerf && showRecog ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-1"
-          } lg:[grid-template-rows:minmax(0,1fr)]`}
+          } `}
         >
           {showPerf && (
             <UserPanel title="My work performance · This week">
@@ -169,7 +169,7 @@ export default function US023Performance() {
         </div>
 
         {/* Bottom Row */}
-        <div className="grid gap-[10px] lg:min-h-0 lg:flex-[155_1_0] lg:grid-cols-[54fr_46fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:flex-[155_1_0] lg:grid-cols-[54fr_46fr] ">
           <UserPanel title="My next improvement">
             <div className="flex h-full flex-col gap-[8px]">
               <UserKVList

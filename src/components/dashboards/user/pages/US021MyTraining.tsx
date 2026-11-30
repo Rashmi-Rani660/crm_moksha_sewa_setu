@@ -112,12 +112,12 @@ export default function US021MyTraining() {
 
       <UserTabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px] lg:mt-[7px]">
+      <div className="flex flex-1 flex-col gap-[10px] lg:mt-[7px]">
         {/* Top Row */}
         <div
-          className={`grid gap-[10px] lg:min-h-0 lg:flex-[355_1_0] ${
+          className={`grid gap-[10px] lg:flex-[355_1_0] ${
             showCourses && showTrainer ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-1"
-          } lg:[grid-template-rows:minmax(0,1fr)]`}
+          } `}
         >
           {showCourses && (
             <UserPanel title="My assigned learning">
@@ -147,7 +147,7 @@ export default function US021MyTraining() {
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
+                <div className="flex-1 overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
                   <table className="w-full border-collapse text-left text-[13.5px]">
                     <thead className="sticky top-0 z-10 border-b border-[#e1e5ee] bg-[#f4f7fc] text-[13px] font-semibold text-[#1a1d36]">
                       <tr>
@@ -212,7 +212,7 @@ export default function US021MyTraining() {
                   <div className="rounded-[6px] border border-[#e3eaf5] bg-[#f4f7fc] px-[10px] py-[6px] text-[13.5px] font-medium text-[#1a1d36]">
                     Scenario: A family requests free last-rites support.
                   </div>
-                  <div className="flex max-h-[128px] flex-col gap-[6px] overflow-x-auto pr-[2px]">
+                  <div className="flex flex-col gap-[6px] overflow-x-auto pr-[2px]">
                     {messages.map((m) => (
                       <div
                         key={m.id}
@@ -274,7 +274,7 @@ export default function US021MyTraining() {
         </div>
 
         {/* Bottom Row */}
-        <div className="grid gap-[10px] lg:min-h-0 lg:flex-[155_1_0] lg:grid-cols-[54fr_46fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:flex-[155_1_0] lg:grid-cols-[54fr_46fr] ">
           <UserPanel title="Next learning action">
             <UserKVList
               rows={[

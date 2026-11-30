@@ -56,8 +56,8 @@ export default function US014OfficialEmail() {
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:min-h-0 lg:flex-1 lg:[grid-template-rows:390fr_108fr] lg:gap-[12px]">
-        <div className="grid min-h-0 grid-cols-1 gap-3 lg:[grid-template-columns:215fr_405fr_530fr] lg:gap-[12px]">
+      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:flex-1 lg:gap-[12px]">
+        <div className="grid grid-cols-1 gap-3 lg:[grid-template-columns:215fr_405fr_530fr] lg:gap-[12px]">
           <UserPanel title="Mail folders">
             <button type="button" onClick={() => show("New official email composer opened.")} className={userPrimaryBtn}>
               Compose

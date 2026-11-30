@@ -44,8 +44,8 @@ export default function US017AiChatbot() {
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:min-h-0 lg:flex-1 lg:[grid-template-rows:388fr_110fr] lg:gap-[12px]">
-        <div className="grid min-h-0 grid-cols-1 gap-3 lg:[grid-template-columns:700fr_456fr] lg:gap-[12px]">
+      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:flex-1 lg:gap-[12px]">
+        <div className="grid grid-cols-1 gap-3 lg:[grid-template-columns:700fr_456fr] lg:gap-[12px]">
           <UserPanel title="Assigned chatbot conversations">
             <div className="flex gap-[8px]">
               <input
