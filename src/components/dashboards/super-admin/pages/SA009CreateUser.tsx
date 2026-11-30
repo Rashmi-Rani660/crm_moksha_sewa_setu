@@ -109,10 +109,10 @@ export default function SA009CreateUser() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Top row — 3 panels */}
         {showCreate && (
-          <div className="grid gap-[10px] lg:min-h-0 lg:flex-[315_1_0] lg:grid-cols-3 lg:[grid-template-rows:minmax(0,1fr)]">
+          <div className="grid gap-[10px] lg:grid-cols-3">
             <Panel title="Employee details" note="• HRMS read-only" bodyClassName="flex flex-col gap-[6px] pt-[4px]">
               <div className="grid grid-cols-2 gap-[8px]">
                 <Field label="Employee">
@@ -191,9 +191,9 @@ export default function SA009CreateUser() {
         {/* Bottom row — module permissions + activation & training */}
         {(showPerm || showActivation || showAudit) && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[260_1_0] ${
-              showPerm && showActivation ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            className={`grid gap-[10px] ${
+              showPerm && showActivation ? "lg:grid-cols-2" : "lg:grid-cols-1"
+            }`}
           >
             {showPerm && (
               <Panel title="Module permissions" note="• least privilege" bodyClassName="flex flex-col pt-[4px]">

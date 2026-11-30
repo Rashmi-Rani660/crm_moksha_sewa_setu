@@ -92,7 +92,7 @@ export default function US023Performance() {
                   </div>
                 </div>
 
-                <div className="overflow-auto rounded-[6px] border border-[#e1e5ee] bg-white">
+                <div className="overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
                   <table className="w-full border-collapse text-left text-[13.5px]">
                     <thead className="sticky top-0 z-10 border-b border-[#e1e5ee] bg-[#f4f7fc] text-[13px] font-semibold text-[#1a1d36]">
                       <tr>

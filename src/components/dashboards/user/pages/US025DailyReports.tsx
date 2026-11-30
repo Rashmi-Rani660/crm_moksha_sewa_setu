@@ -76,7 +76,7 @@ export default function US025DailyReports() {
                   Auto-generated draft · review before submission
                 </div>
 
-                <div className="overflow-auto rounded-[6px] border border-[#e1e5ee] bg-white">
+                <div className="overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
                   <table className="w-full border-collapse text-left text-[13.5px]">
                     <thead className="sticky top-0 z-10 border-b border-[#e1e5ee] bg-[#f4f7fc] text-[13px] font-semibold text-[#1a1d36]">
                       <tr>
@@ -170,7 +170,7 @@ export default function US025DailyReports() {
 
                 <p className="pt-[2px] text-[13.5px] font-semibold text-[#1a1d36]">My support tickets</p>
 
-                <div className="overflow-auto rounded-[6px] border border-[#e1e5ee] bg-white">
+                <div className="overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
                   <table className="w-full border-collapse text-left text-[13.5px]">
                     <thead className="sticky top-0 z-10 border-b border-[#e1e5ee] bg-[#f4f7fc] text-[13px] font-semibold text-[#1a1d36]">
                       <tr>

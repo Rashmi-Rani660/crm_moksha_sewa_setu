@@ -135,28 +135,27 @@ export function Screen({
   );
 }
 
-/** Left (wide) and right column of the body; `rows` sets each column's split. */
+/** Left and right columns of the body. */
 export function Columns({ children }: { children: ReactNode }) {
-  return <div className="grid min-h-0 grid-cols-1 gap-3 lg:flex-1 lg:[grid-template-columns:1125fr_560fr] lg:gap-[13px]">{children}</div>;
+  return <div className="grid grid-cols-1 gap-3 lg:flex-1 lg:grid-cols-2 lg:gap-[13px]">{children}</div>;
 }
 
-/** A column of panels; `top` fixes the first panel's height (design px), the rest share the space. */
+/** A column of panels. */
 export function Col({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`flex min-h-0 min-w-0 flex-col gap-3 lg:gap-[13px] ${className}`}>{children}</div>;
+  return <div className={`flex min-w-0 flex-col gap-3 lg:gap-[13px] ${className}`}>{children}</div>;
 }
 
 /* ---------------------------------- panel ---------------------------------- */
 
-export function Panel({ title, children, h, className = "", bodyClassName = "" }: { title: ReactNode; children: ReactNode; h?: number; className?: string; bodyClassName?: string }) {
+export function Panel({ title, children, className = "", bodyClassName = "" }: { title: ReactNode; children: ReactNode; h?: number; className?: string; bodyClassName?: string }) {
   return (
     <section
       aria-label={typeof title === "string" ? title : undefined}
-      style={h ? ({ "--h": `${h}px` } as CSSProperties) : undefined}
-      className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[7px] border border-[#d6deea] bg-[#f8fbff] shadow-[0_1px_4px_rgba(20,45,90,0.08)] ${h ? "lg:h-[var(--h)] lg:shrink-0" : "lg:flex-1"} ${className}`}
+      className={`flex min-w-0 flex-col overflow-hidden rounded-[7px] border border-[#d6deea] bg-[#f8fbff] shadow-[0_1px_4px_rgba(20,45,90,0.08)] ${className}`}
     >
       <h2 className={`flex h-[34px] shrink-0 items-center border-b border-[#e0e8f2] bg-[#fbfcfe] px-[12px] pt-px text-[14.6px] font-medium ${ink}`}>{title}</h2>
-      {/* never clip: content taller than the panel scrolls inside it */}
-      <div className={`min-h-0 flex-1 overflow-auto overscroll-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin] ${bodyClassName}`}>{children}</div>
+      {/* content flows; wide tables scroll sideways only */}
+      <div className={`flex-1 overflow-x-auto overscroll-x-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin] ${bodyClassName}`}>{children}</div>
     </section>
   );
 }

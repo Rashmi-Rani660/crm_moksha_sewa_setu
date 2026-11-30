@@ -817,10 +817,8 @@ function ScreenView({ s, active }: { s: Screen; active?: string }) {
       {/* panels */}
       <div className="flex flex-col gap-3 lg:flex-1 lg:gap-[10px]">
         {viewRows.map((row, ri) => {
-          const widths = row.w ?? row.panels.map(() => 1);
           const pos = row.order ?? row.panels.map((_, i) => i);
-          const display = row.panels.map((_, i) => i).sort((a, b) => pos[a] - pos[b]);
-          const cols = row.cols ? Array.from({ length: row.cols }, () => "minmax(0,1fr)").join(" ") : display.map((i) => `minmax(0,${widths[i]}fr)`).join(" ");
+          const cols = `repeat(${row.cols ?? row.panels.length}, minmax(0, 1fr))`;
           return (
             <div
               key={ri}

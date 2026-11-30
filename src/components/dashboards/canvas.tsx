@@ -36,6 +36,8 @@ const RoleContext = createContext<Role>("user");
 /** Role of the dashboard being shown. */
 export const useDashboardRole = () => useContext(RoleContext);
 
+const ScrollableContext = createContext(false);
+
 /** Most the content may be stretched sideways to fill a wide window. */
 const MAX_STRETCH = 1.5;
 
@@ -93,6 +95,7 @@ export function DashboardCanvas({
     <SidebarWidth.Provider value={sidebarWidth}>
       <MenuToggle.Provider value={toggle}>
         <RoleContext.Provider value={role}>
+          <ScrollableContext.Provider value={scrollable}>
           <div
             style={canvasVars(collapsed ? 0 : sidebarWidth)}
             className={`flex min-h-dvh bg-[#f3f6fb] font-hind subpixel-antialiased text-[#0b0c36] lg:[width:calc(var(--vw,1600)*1px/var(--z))] lg:[zoom:var(--z)] ${
@@ -126,6 +129,7 @@ export function DashboardCanvas({
               </main>
             </div>
           </div>
+          </ScrollableContext.Provider>
         </RoleContext.Provider>
       </MenuToggle.Provider>
     </SidebarWidth.Provider>
@@ -198,6 +202,7 @@ export function Box({
   chromeStyle?: CSSProperties;
 }) {
   const sb = useContext(SidebarWidth);
+  const scrollable = useContext(ScrollableContext);
   const [phone, tablet] = span ?? inferSpan(w, h, fit);
   const style = {
     "--x": `${x - sb}px`,
@@ -207,6 +212,9 @@ export function Box({
     // design width → cell width (unitless px from --vw, see MOBILE_GRID)
     "--fill": `calc(((var(--vw, 390) - 24 - (var(--cols) - 1) * 12) / var(--cols) * var(--span) + (var(--span) - 1) * 12) / ${w})`,
   } as CSSProperties;
+  const desktopPos = scrollable && fit === "fluid"
+    ? "relative lg:static lg:h-auto lg:min-h-[var(--h)] lg:w-[var(--w)]"
+    : `relative lg:absolute lg:left-[var(--x)] lg:top-[var(--y)] ${zoomClass[fit]}`;
   return (
     <div
       style={{ "--sp-p": phone, "--sp-t": tablet, ...chromeStyle } as CSSProperties}
@@ -215,7 +223,7 @@ export function Box({
       <Tag
         aria-label={label}
         style={style}
-        className={`relative lg:absolute lg:left-[var(--x)] lg:top-[var(--y)] ${zoomClass[fit]} ${className}`}
+        className={`${desktopPos} ${className}`}
       >
         {children}
       </Tag>

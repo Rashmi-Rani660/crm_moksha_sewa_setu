@@ -141,13 +141,13 @@ export default function SA003Notifications() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
-      <Panel title="Notification queue" className="lg:min-h-0 lg:flex-[330_1_0]" bodyClassName="flex flex-col gap-[8px] pt-[4px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
+      <Panel title="Notification queue" bodyClassName="flex flex-col gap-[8px] pt-[4px]">
         <div className="flex items-center gap-[8px]">
           <SearchField value={query} onChange={setQuery} placeholder="Filter visible rows..." className="min-w-0 flex-1" />
           <Dropdown label="Priority" value={priority} options={priorityOptions} onChange={setPriority} className="w-[140px]" />
         </div>
-        <TableWrap className="min-h-0 flex-1 overflow-auto">
+        <TableWrap className="min-h-0 flex-1 overflow-x-auto">
           <Thead>
             {[
               "Alert ID",
@@ -207,7 +207,7 @@ export default function SA003Notifications() {
         </div>
       </Panel>
 
-      <div className="grid gap-[10px] sm:grid-cols-2 lg:min-h-0 lg:flex-[245_1_0] lg:[grid-template-rows:minmax(0,1fr)] lg:grid-cols-3">
+      <div className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
         <Panel title="Create notification" bodyClassName="flex flex-col gap-[6px] pt-[4px]">
           <div className="grid grid-cols-2 gap-[6px]">
             <FieldBlock label="Audience">

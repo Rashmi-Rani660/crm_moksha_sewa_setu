@@ -120,11 +120,10 @@ export default function SA004Approvals() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Approval queue */}
         <Panel
           title="Approval queue"
-          className="lg:min-h-0 lg:flex-[376_1_0]"
           bodyClassName="flex flex-col px-[10px] pt-[8px]"
         >
           <TableWrap>
@@ -196,7 +195,7 @@ export default function SA004Approvals() {
         </Panel>
 
         {/* Bottom row — selected approval, workflow, controls */}
-        <div className="grid gap-[10px] lg:min-h-0 lg:flex-[230_1_0] lg:grid-cols-3 lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-3">
           <Panel
             title="Selected approval"
             note={`• ${selected.id}`}

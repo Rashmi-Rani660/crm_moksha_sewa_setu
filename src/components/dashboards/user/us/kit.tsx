@@ -23,9 +23,9 @@ export function UserFrame({ code, active, title, children }: { code: string; act
   const own = userScreens.find((s) => s.code === code);
   const siblings = userScreens.filter((s) => s.group === own?.group);
   return (
-    <DashboardCanvas role="user" active={active}>
+    <DashboardCanvas role="user" active={active} scrollable>
       <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pb-[6px] lg:pt-[10px]">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-[10px]">
+        <div className="flex flex-1 flex-col gap-3 lg:gap-[10px]">
           <div className="flex flex-col gap-3 lg:h-[50px] lg:shrink-0 lg:flex-row lg:items-start lg:gap-[14px]">
             <div className="min-w-0">
               <h1 className="text-[21px] font-medium leading-tight tracking-[-0.5px] text-[#0b0c36] lg:whitespace-nowrap lg:text-[24px] lg:leading-none">{title}</h1>

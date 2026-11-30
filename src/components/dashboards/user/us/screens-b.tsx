@@ -34,7 +34,7 @@ export function US006CreateRequest() {
 
   return (
     <UserFrame code="US-006" active="sewa-requests" title="Create & Update Sewa Request">
-      <div className="grid gap-[10px] lg:min-h-0 lg:flex-1 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className="grid gap-[10px] lg:grid-cols-2">
         <Card title="Request form • Draft" bodyClassName="flex flex-col gap-[8px]">
           <div className="flex flex-col gap-[8px] sm:flex-row">
             <div className="min-w-0 flex-1"><Field value={mobileSearch} onChange={setMobileSearch} placeholder="Find existing contact by mobile" /></div>
@@ -121,7 +121,7 @@ export function US007Verification() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,2.75fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[670fr_480fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Verification checklist • REQ-26-1101" bodyClassName="flex flex-col gap-[8px]">
             <Table
               cols={["Document / check", "Status", "Action"]}
@@ -196,7 +196,7 @@ export function US008MyCases() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.6fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[715fr_435fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My assigned cases" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />
@@ -231,7 +231,7 @@ export function US008MyCases() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[670fr_480fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My case stages" bodyClassName="flex flex-col gap-[10px]">
             <Flow steps={["Assigned", "Verification", "In service", "Evidence", "Review"]} green={[1, 3]} />
             <Lines rows={[["Awaiting clearance", "01"], ["In service", "02"]]} />
@@ -263,7 +263,7 @@ export function US009CaseDetails() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.45fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Case summary & quick update" bodyClassName="flex flex-col gap-[6px]">
             <Lines rows={[["Linked request", "REQ-26-1101"], ["Beneficiary", "Unclaimed body"], ["Service", "Free cremation support"], ["Location", "Ghaziabad"], ["Contact", "Authority · masked"], ["Current stage", "Verification"]]} />
             <TextArea label="Progress note" value={note} onChange={setNote} />
@@ -353,7 +353,7 @@ export function US010CaseCompletion() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,3.3fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[615fr_535fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Completion checklist" bodyClassName="flex flex-col gap-[4px]">
             <Progress value={(done / 5) * 100} label={`Completion checklist: ${done} of 5 steps · demo`} />
             <CheckItem label="Service completion recorded" checked disabled />

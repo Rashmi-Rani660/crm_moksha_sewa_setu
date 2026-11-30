@@ -139,7 +139,7 @@ export default function SA010RolesPermissions() {
             <KV k="Self-escalation prevention enabled org-wide" v="23 Nov, 02:10 PM • Applied" className="py-[6px]" />
           </Panel>
         ) : (
-          <div className="grid gap-[10px] lg:min-h-0 lg:flex-1 lg:grid-cols-[68fr_32fr] lg:[grid-template-rows:minmax(0,1fr)]">
+          <div className="grid gap-[10px] lg:grid-cols-2">
             {showMatrix && (
               <Panel title={`Module permissions — ${level} (sample)`} bodyClassName="flex flex-col gap-[8px] pt-[6px]">
                 <div className="grid gap-[10px] sm:grid-cols-2">
@@ -153,7 +153,7 @@ export default function SA010RolesPermissions() {
                   </div>
                 </div>
 
-                <TableWrap className="min-h-0 flex-1 overflow-auto">
+                <TableWrap className="min-h-0 flex-1 overflow-x-auto">
                   <Thead>
                     {["Module", "View", "Create", "Edit", "Approve", "Export", "Assign", "Archive", "Manage"].map((h) => (
 <th key={h} className={`${th} px-[6px] py-[6px] text-[14px]`}>{h}</th>

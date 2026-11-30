@@ -74,7 +74,7 @@ export default function SA059Performance() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
         <div className="flex min-h-0 flex-col gap-[10px]">
           <Panel title="Performance review register" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>

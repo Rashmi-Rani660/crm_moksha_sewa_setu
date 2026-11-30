@@ -330,9 +330,9 @@ export default function SA008Users() {
         {/* Bottom row — access & security, account lifecycle, user scope */}
         {bottomRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[230_1_0] ${
+            className={`grid gap-[10px] ${
               bottomCount >= 3 ? "lg:grid-cols-3" : bottomCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            }`}
           >
             {showAccess && (
               <Panel title="Access & security" bodyClassName="flex flex-col pt-[4px]">

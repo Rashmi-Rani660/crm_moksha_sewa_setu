@@ -53,7 +53,7 @@ export function US001MyWorkDashboard() {
         )}
       </div>
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.55fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Priority work" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-wrap items-center gap-[8px] rounded-[6px] bg-[#eef3fb] px-[8px] py-[5px] text-[13px] font-normal">
               <span>Next action: Emergency case MS-26-1101 · Review clearance</span>
@@ -118,7 +118,7 @@ export function US002WorkPlanner() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.6fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title={`Today • ${day} Nov 2026`} bodyClassName="flex flex-col gap-[10px]">
             <Table
               cols={["Time", "Work / event", "Status", "Action"]}
@@ -164,7 +164,7 @@ export function US002WorkPlanner() {
             <div><Btn solid onClick={() => notice.show("Handover draft prepared — the receiving owner must acknowledge (demo).")}>Prepare handover</Btn></div>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Pending work transfer" bodyClassName="flex flex-col gap-[10px]">
             <Table cols={["Record", "Pending action", "Receiving owner"]} rows={[["MS-26-1101", "Legal review", "Admin approval required"], ["TASK-028", "Callback", "Awaiting acknowledgement"]]} />
             <div><Btn solid onClick={() => notice.show("Handover submitted with timestamp; ownership changes after acknowledgement (demo).")}>Submit handover</Btn></div>
@@ -219,7 +219,7 @@ export function US003Notifications() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.7fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My notifications" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />
@@ -271,7 +271,7 @@ export function US004MyProfile() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.5fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My employee profile" bodyClassName="flex flex-col gap-[10px]">
             <div className="grid gap-x-[8px] gap-y-[8px] sm:grid-cols-2">
               <Field label="Employee ID" value="EMP-007" readOnly />
@@ -294,7 +294,7 @@ export function US004MyProfile() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Attendance history" bodyClassName="flex flex-col gap-[8px]">
             <Table cols={["Date", "In", "Out", "Status"]} rows={[["28 Nov", "09:30", "—", "Present"], ["27 Nov", "09:27", "18:03", "Present"], ["26 Nov", "09:35", "18:01", "Present"]]} />
             <Note>Recent attendance: 3 / 3 days present · demo sample</Note>
@@ -341,7 +341,7 @@ export function US005SewaRequests() {
         ]}
       />
       <div className={`${rows2} lg:[grid-template-rows:minmax(0,2fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[740fr_410fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My requests & leads" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />

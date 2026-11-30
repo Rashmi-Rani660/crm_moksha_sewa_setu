@@ -50,7 +50,7 @@ export default function SA057VirtualTrainer() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
         <div className="flex min-h-0 flex-col gap-[10px]">
           <Panel title="Virtual trainer configuration" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="overflow-x-auto rounded-[8px] border border-[#e3e7ef]">

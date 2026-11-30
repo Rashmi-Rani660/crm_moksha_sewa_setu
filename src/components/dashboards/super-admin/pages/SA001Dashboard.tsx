@@ -186,9 +186,9 @@ export default function SA001Dashboard() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
       {/* Row 1 */}
-      <div className="grid gap-[10px] sm:grid-cols-2 lg:min-h-0 lg:flex-[225_1_0] lg:[grid-template-rows:minmax(0,1fr)] lg:grid-cols-[275fr_345fr_260fr]">
+      <div className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
         <Panel title="Critical alerts & priority actions" bodyClassName="flex flex-col gap-[5px] pt-[3px]">
           {alerts.map((a) => (
             <div key={a.label} className="flex items-center gap-[8px] border-b border-[#eef0f5] pb-[4px] text-[14.4px] font-semibold leading-none last:border-b-0 last:pb-0">
@@ -213,7 +213,7 @@ export default function SA001Dashboard() {
       </div>
 
       {/* Row 2 */}
-      <div className="grid gap-[10px] sm:grid-cols-2 lg:min-h-0 lg:flex-[185_1_0] lg:[grid-template-rows:minmax(0,1fr)] lg:grid-cols-[275fr_345fr_260fr]">
+      <div className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
         <Panel title="Communication & integrations" bodyClassName="flex flex-col gap-[7px] pt-[3px]">
           <StatRows rows={commStats} />
           <div className="flex flex-col gap-[5px] border-t border-[#eef0f5] pt-[5px]">
@@ -241,7 +241,7 @@ export default function SA001Dashboard() {
       </div>
 
       {/* Row 3 */}
-      <div className="grid gap-[10px] sm:grid-cols-2 lg:min-h-0 lg:flex-[175_1_0] lg:[grid-template-rows:minmax(0,1fr)] lg:grid-cols-[275fr_345fr_260fr]">
+      <div className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
         <Panel title="Financial control · FY" bodyClassName="flex flex-col gap-[5px] pt-[3px]">
           <StatRows rows={financeRows} />
           <div className="mt-auto flex flex-col gap-[4px] pt-[2px]">

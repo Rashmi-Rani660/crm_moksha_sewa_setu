@@ -25,9 +25,9 @@ export const userTextareaCls =
 
 export function UserFrame({ active, children }: { active?: string; children: ReactNode }) {
   return (
-    <DashboardCanvas role="user" active={active}>
+    <DashboardCanvas role="user" active={active} scrollable>
       <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pt-[8px]">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0">{children}</div>
+        <div className="flex flex-1 flex-col gap-3 lg:gap-0">{children}</div>
         <footer className="mt-4 flex flex-col items-center gap-2 border-t border-[#e3e7ef] pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
           <p className="whitespace-nowrap">
             © {siteConfig.copyrightYear} {siteConfig.trust}
@@ -120,7 +120,7 @@ export function UserPanel({ title, children, className = "" }: { title: string; 
       <h2 className="flex h-[35px] shrink-0 items-center border-b border-[#e1e5ee] bg-[#f4f7fc] px-[12px] pt-px text-[15px] font-bold tracking-[-0.3px] text-[#0b0c36]">
         {title}
       </h2>
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin]">{children}</div>
+      <div className="min-h-0 flex-1 overflow-x-auto overscroll-x-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin]">{children}</div>
     </section>
   );
 }
