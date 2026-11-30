@@ -109,8 +109,11 @@ export function screenAt(section: string, sub?: string) {
 /** Buttons that open another screen instead of recording an action. */
 export const actionTargets: Record<string, string> = {
   "Create request": "AD-009",
+  "Convert to request": "AD-009",
   "Create task": "AD-013",
   "Assign task": "AD-013",
+  "Review case": "AD-012",
+  "Assign team": "AD-011",
   "Open case": "AD-012",
   "View profile": "AD-006",
   "View work history": "AD-006",
@@ -136,6 +139,7 @@ export const actionTargets: Record<string, string> = {
   "Review training": "AD-028",
   "Assign training": "AD-028",
   "Assign course": "AD-028",
+  "Link training": "AD-028",
   "Nominate recognition": "AD-028",
   "Request access change": "AD-030",
   "Request access": "AD-030",

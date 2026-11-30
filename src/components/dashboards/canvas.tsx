@@ -49,11 +49,14 @@ const canvasVars = (sidebar: number) =>
 export function DashboardCanvas({
   role,
   active,
+  scrollable = false,
   children,
 }: {
   role: Role;
   /** Open section slug (section pages). */
   active?: string;
+  /** Let the full page scroll vertically instead of clipping to 901px height. */
+  scrollable?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -92,14 +95,18 @@ export function DashboardCanvas({
         <RoleContext.Provider value={role}>
           <div
             style={canvasVars(collapsed ? 0 : sidebarWidth)}
-            className="flex min-h-dvh bg-[#f3f6fb] font-hind subpixel-antialiased text-[#0b0c36] lg:[height:max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:[min-height:0] lg:[width:calc(var(--vw,1600)*1px/var(--z))] lg:overflow-hidden lg:[zoom:var(--z)]"
+            className={`flex min-h-dvh bg-[#f3f6fb] font-hind subpixel-antialiased text-[#0b0c36] lg:[width:calc(var(--vw,1600)*1px/var(--z))] lg:[zoom:var(--z)] ${
+              scrollable
+                ? "lg:h-auto lg:min-h-[max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:overflow-x-hidden"
+                : "lg:[height:max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:[min-height:0] lg:overflow-hidden"
+            }`}
           >
             <div
               id="dashboard-sidebar"
               className={
                 drawer
                   ? "fixed inset-y-0 left-0 z-50 overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.35)] lg:static lg:shadow-none"
-                  : `hidden shrink-0 ${collapsed ? "" : "lg:block"}`
+                  : `hidden shrink-0 ${collapsed ? "" : "lg:block"} ${scrollable ? "lg:self-stretch" : ""}`
               }
             >
               <Sidebar spec={shell.sidebar} role={role} active={active} onNavigate={() => setDrawer(false)} />
@@ -111,7 +118,9 @@ export function DashboardCanvas({
               <TopBar spec={shell.topBar} role={role} menuOpen={drawer || !collapsed} />
               <main
                 style={{ "--inner": `${DESIGN_W - sidebarWidth}px` } as CSSProperties}
-                className={`${MOBILE_GRID} lg:relative lg:overflow-visible lg:mx-auto lg:block lg:h-[901px] lg:w-[var(--inner)] lg:gap-0 lg:p-0 lg:[transform:scaleX(var(--k))]`}
+                className={`${MOBILE_GRID} lg:relative lg:overflow-visible lg:mx-auto lg:block lg:w-[var(--inner)] lg:gap-0 lg:p-0 lg:[transform:scaleX(var(--k))] ${
+                  scrollable ? "lg:h-auto lg:min-h-[901px] lg:pt-[60px]" : "lg:h-[901px]"
+                }`}
               >
                 {children}
               </main>
