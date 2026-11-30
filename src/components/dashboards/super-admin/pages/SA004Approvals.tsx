@@ -50,10 +50,10 @@ type Tab = (typeof tabs)[number];
 /** Approval types shown under each tab (finance and procurement approvals arrive with Phase 4). */
 const TAB_TYPES: Record<Exclude<Tab, "All">, string[]> = {
   "Sewa & legal": ["CASE_CLOSURE", "CASE_REOPEN", "CITY_ACTIVATION", "NOTIFICATION_BROADCAST"],
-  Expenses: ["TRIP_COST"],
-  Donations: [],
+  Expenses: ["TRIP_COST", "CASE_EXPENSE", "BUDGET_APPROVAL", "EXPENSE_REIMBURSEMENT", "FUND_RELEASE"],
+  Donations: ["DONATION_REVERSAL", "CSR_PARTNERSHIP"],
   Procurement: ["VEHICLE_DISPATCH", "MATERIAL_REQUEST", "PURCHASE_REQUEST", "STOCK_AUDIT"],
-  "User access": ["USER_ACTIVATION", "USER_ACCESS_CHANGE", "USER_REACTIVATION", "LEAVE_REQUEST"],
+  "User access": ["USER_ACTIVATION", "USER_ACCESS_CHANGE", "USER_REACTIVATION", "LEAVE_REQUEST", "ROLE_CHANGE"],
 };
 
 const LEVEL_LABEL: Record<string, string> = { SUPER_ADMIN: "Super Admin", ADMIN: "Admin", USER: "User" };
@@ -139,17 +139,19 @@ export default function SA004Approvals() {
     ["Decision reason", "Mandatory"],
   ];
 
-  async function decide(decision: "APPROVE" | "REJECT") {
+  async function decide(decision: "APPROVE" | "REJECT" | "RETURN") {
     if (mutation.busy) return;
     if (!selected) return notice.show("Select an approval first.");
     if (!selected.canDecide) {
       return notice.show(selected.status !== "PENDING" ? "This approval has already been decided." : `You cannot decide ${selected.approvalNo}: it needs an independent ${LEVEL_LABEL[selected.requiredLevel] ?? ""} who did not request it.`);
     }
-    const reason = window.prompt(`${decision === "APPROVE" ? "Approve" : "Reject"} ${selected.approvalNo} — reason (required):`)?.trim();
+    const verb = decision === "APPROVE" ? "Approve" : decision === "REJECT" ? "Reject" : "Return";
+    const past = decision === "APPROVE" ? "approved" : decision === "REJECT" ? "rejected" : "returned for changes";
+    const reason = window.prompt(`${verb} ${selected.approvalNo} — reason (required):`)?.trim();
     if (!reason) return;
     if (reason.length < 5) return notice.show("Enter a reason of at least 5 characters.");
     try {
-      await mutation.run(`/approvals/${selected.id}/decision`, { body: { decision, reason } }, `${selected.approvalNo} ${decision === "APPROVE" ? "approved" : "rejected"}.`);
+      await mutation.run(`/approvals/${selected.id}/decision`, { body: { decision, reason } }, `${selected.approvalNo} ${past}.`);
       queue.reload();
       summary.reload();
     } catch (err) {
@@ -279,6 +281,9 @@ export default function SA004Approvals() {
               </PrimaryButton>
               <PrimaryButton disabled={mutation.busy || !selected?.canDecide} outline onClick={() => decide("REJECT")}>
                 Reject with reason
+              </PrimaryButton>
+              <PrimaryButton disabled={mutation.busy || !selected?.canDecide} outline onClick={() => decide("RETURN")}>
+                Return for changes
               </PrimaryButton>
             </div>
           </Panel>

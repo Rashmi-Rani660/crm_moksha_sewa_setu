@@ -1,6 +1,8 @@
 "use client";
 
 import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import { useNotice } from "@/components/dashboards/super-admin/kit";
+import { useCommsScreen } from "@/lib/crm/useCommsScreen";
 
 /** SA-037 — Internal Team Workspace */
 const spec: ScreenSpec = {
@@ -67,5 +69,7 @@ const spec: ScreenSpec = {
 };
 
 export default function SA037TeamWorkspace() {
-  return <RegisterScreen spec={spec} />;
+  const notice = useNotice();
+  const { wired, selectedIndex, setSelectedIndex, onAction } = useCommsScreen(spec, notice.show);
+  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
 }

@@ -2,7 +2,11 @@
 
 /** SA-061 — Knowledge Base & SOP Management. Demo data. */
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDate } from "@/lib/format";
 import {
   ArrowRight,
   Bell,
@@ -159,25 +163,42 @@ const STATUS_BADGE_CLASS: Record<SopStatus, string> = {
 };
 
 export default function SA061KnowledgeBase() {
+  const { can } = useCrmAccess();
+  const kb = useCrmQuery<CrmRecord[]>(can("knowledge_base.view") ? "/knowledge-base?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string>("SOP-002");
+  const [selectedId, setSelectedId] = useState<string>("");
 
-  const filteredRecords = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return SOP_RECORDS;
-    return SOP_RECORDS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.title.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q) ||
-        r.owner.toLowerCase().includes(q) ||
-        r.status.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveRecords: SopRecord[] = records(kb.data).map((a) => {
+    const st = humanize(text(a.status, ""));
+    const mappedStatus: SopStatus = /published|approved/i.test(st) ? "Approved" : /retired|archived/i.test(st) ? "Retired" : /draft/i.test(st) ? "Draft" : "Review due";
+    return {
+      id: text(a.articleNo ?? a.code ?? a.id),
+      title: text(a.title),
+      category: humanize(text(a.category ?? "Operations", "")),
+      version: `v${text(a.version ?? 1)}`,
+      owner: text(at(a, "author.name") ?? at(a, "owner.name") ?? "Admin"),
+      status: mappedStatus,
+      aiIndexStatus: mappedStatus === "Approved" ? "Approved version indexed" : `Excluded from AI (${mappedStatus})`,
+      nextReview: a.reviewDueAt ? shortDate(text(a.reviewDueAt, "")) : EMPTY,
+      previewSteps: Array.isArray(a.steps) ? a.steps.map(String) : text(a.summary ?? a.body, "").split("\n").filter(Boolean).slice(0, 3),
+    };
+  });
+
+  const q = search.trim().toLowerCase();
+  const filteredRecords = !q
+    ? liveRecords
+    : liveRecords.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.title.toLowerCase().includes(q) ||
+          r.category.toLowerCase().includes(q) ||
+          r.owner.toLowerCase().includes(q) ||
+          r.status.toLowerCase().includes(q),
+      );
 
   const selectedSop =
-    SOP_RECORDS.find((r) => r.id === selectedId) ?? SOP_RECORDS[1];
+    liveRecords.find((r) => r.id === selectedId) ?? liveRecords[0] ?? { id: EMPTY, title: EMPTY, category: EMPTY, version: EMPTY, owner: EMPTY, status: "Draft" as SopStatus, aiIndexStatus: EMPTY, nextReview: EMPTY, previewSteps: [] };
 
   return (
     <SuperAdminFrame active="knowledge-base">
@@ -196,44 +217,44 @@ export default function SA061KnowledgeBase() {
       <KpiRow cols={6}>
         <KpiTile
           tone="blue"
-          value="24"
+          value={count(liveRecords.filter((r) => r.status === "Approved").length)}
           label="Approved SOPs"
-          sub="Demo snapshot"
+          sub="Live KB"
           icon={Radio}
         />
         <KpiTile
           tone="green"
-          value="05"
+          value={count(liveRecords.filter((r) => r.status === "Draft").length)}
           label="Drafts"
-          sub="Demo snapshot"
+          sub="Live KB"
           icon={Bell}
         />
         <KpiTile
           tone="orange"
-          value="03"
+          value={count(liveRecords.filter((r) => r.status === "Review due").length)}
           label="Review due"
-          sub="Demo snapshot"
+          sub="Live KB"
           icon={CircleCheck}
         />
         <KpiTile
           tone="purple"
-          value="02"
+          value={count(liveRecords.filter((r) => r.status === "Retired").length)}
           label="Retired"
-          sub="Demo snapshot"
+          sub="Live KB"
           icon={UsersRound}
         />
         <KpiTile
           tone="blue"
-          value="22"
+          value={count(liveRecords.filter((r) => r.status === "Approved").length)}
           label="AI indexed"
-          sub="Demo snapshot"
+          sub="Approved only"
           icon={Network}
         />
         <KpiTile
           tone="green"
-          value="02"
+          value={count(liveRecords.filter((r) => r.status === "Review due").length)}
           label="Sync pending"
-          sub="Demo snapshot"
+          sub="Live KB"
           icon={Radio}
         />
       </KpiRow>

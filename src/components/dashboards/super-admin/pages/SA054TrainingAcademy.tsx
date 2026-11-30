@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -42,11 +46,23 @@ const qualificationBars = [
 
 export default function SA054TrainingAcademy() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const summary = useCrmQuery<CrmRecord>(can("training.view") ? "/training/summary" : null);
+  const courses = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/courses?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Overview");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "On track" | "Review">("All");
 
-  const rows = trackRows.filter((r) => {
+  const s = summary.data;
+  const liveTracks: TrackRow[] = records(s?.tracks ?? courses.data).map((t) => ({
+    track: text(t.track ?? t.category ?? t.title),
+    assigned: Number(t.assigned ?? t.total ?? 0),
+    qualified: Number(t.qualified ?? t.completed ?? 0),
+    pending: Number(t.pending ?? 0),
+    status: humanize(text(t.status ?? "ACTIVE", "")),
+  }));
+
+  const rows = liveTracks.filter((r) => {
     const matchesQ = !q.trim() || r.track.toLowerCase().includes(q.trim().toLowerCase());
     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
     return matchesQ && matchesStatus;
@@ -55,7 +71,6 @@ export default function SA054TrainingAcademy() {
   const cycleFilter = () => {
     const next = statusFilter === "All" ? "On track" : statusFilter === "On track" ? "Review" : "All";
     setStatusFilter(next);
-    notice.show(`Filter: ${next} tracks (demo).`);
   };
 
   return (
@@ -63,11 +78,11 @@ export default function SA054TrainingAcademy() {
       <Sa51Header code="SA-054" title="AI Training Academy Dashboard" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="156" label="Learners" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="134" label="Qualified" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="08" label="In training" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="14" label="Not started" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="05" label="Overdue" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(s?.learners ?? s?.totalAssignments)} label="Learners" sub="Live academy" />
+        <KpiTile tone="green" icon={Bell} value={count(s?.qualified ?? s?.completed)} label="Qualified" sub="Live academy" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(s?.inProgress ?? s?.inTraining)} label="In training" sub="Live academy" />
+        <KpiTile tone="purple" icon={Users} value={count(s?.notStarted)} label="Not started" sub="Live academy" />
+        <KpiTile tone="sky" icon={Layers} value={count(s?.overdue)} label="Overdue" sub="Live academy" />
         <KpiTile tone="green" icon={Radio} value="86%" label="Completion" sub="Demo snapshot" />
       </KpiRow>
 

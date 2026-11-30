@@ -32,8 +32,29 @@ export default function SA012MasterData() {
   const live = useResource("/master-data", "master_data", notice.show, { type: typeByTab[tab],search: search || undefined,status: f.status === "All status" ? undefined : f.status.toUpperCase() }, { summary: null });
   const types = useCrmQuery<CrmRecord[]>(live.can("master_data.view") ? "/master-data/types" : null);
   const categories = useCrmQuery<CrmRecord[]>(live.can("master_data.view") ? "/master-data?type=BENEFICIARY_CATEGORY&status=ACTIVE&limit=100" : null);
+  const idSeries = useCrmQuery<CrmRecord[]>(live.can("master_data.view") ? "/master-data/id-series" : null);
   const metric = (type: string) => count(records(types.data).find(row => row.type === type)?.total);
-  const rows = live.rows.map(row => ({ id: value(row.id),code: value(row.code),name: value(row.label),scope: value(at(row,"attributes.eligibility")),status: humanize(value(row.status,"")),version: value(row.revision) }));
+  const seriesRows = records(idSeries.data);
+  const rows = tab === "ID Series"
+    ? seriesRows.map(row => ({ id: value(row.id ?? row.key ?? row.entityType), code: value(row.prefix ?? row.code ?? row.entityType), name: value(row.label ?? row.entityType ?? row.name), scope: value(row.example ?? row.sample ?? row.pattern), status: humanize(value(row.status ?? "ACTIVE", "")), version: value(row.nextSequence ?? row.counter ?? row.revision) }))
+    : live.rows.map(row => ({ id: value(row.id),code: value(row.code),name: value(row.label),scope: value(at(row,"attributes.eligibility")),status: humanize(value(row.status,"")),version: value(row.revision) }));
+  async function importMasterData() {
+    if (!live.can("master_data.create") || live.mutation.busy) return;
+    const raw = window.prompt('Paste JSON array of rows (e.g. [{"type":"SERVICE","code":"SRV_01","label":"Service"}]):')?.trim();
+    if (!raw) return;
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { notice.show("Invalid JSON array."); return; }
+    if (!Array.isArray(parsed) || !parsed.length) { notice.show("Provide a non-empty JSON array of rows."); return; }
+    const dry = await live.mutation.run<{ valid?: number; errors?: { row?: number; message?: string }[] }>("/master-data/import", { body: { rows: parsed, dryRun: true } });
+    if (!dry) return;
+    const errs = dry.errors ?? [];
+    if (errs.length) {
+      notice.show(errs.slice(0, 4).map(e => `Row ${e.row ?? "?"}: ${e.message ?? "Invalid"}`).join("\n"));
+      return;
+    }
+    if (!window.confirm(`Dry run passed for ${parsed.length} row(s). Import now?`)) return;
+    await live.mutation.run("/master-data/import", { body: { rows: parsed, dryRun: false } }, "Master data imported.");
+  }
   async function review(id: string) {
     const fresh = (await authorizedRequest<CrmRecord>('/master-data/' + id)).data;
     const label = window.prompt("Label:",value(fresh.label,"")); if (label === null) return;
@@ -81,7 +102,7 @@ export default function SA012MasterData() {
             />
             <Buttons>
               <Btn primary disabled={!live.can("master_data.create") || live.mutation.busy} onClick={create}>Add master record</Btn>
-              <Btn disabled onClick={() => notice.show(EMPTY)}>Import for review</Btn>
+              <Btn disabled={!live.can("master_data.create") || live.mutation.busy} onClick={importMasterData}>Import for review</Btn>
             </Buttons>
           </Panel>
 
@@ -118,16 +139,16 @@ export default function SA012MasterData() {
             <KVList
               rows={[
                 ["Financial year", "2026-27"],
-                ["Request ID example", EMPTY],
-                ["Case ID example", EMPTY],
-                ["Task ID example", EMPTY],
+                ["Request ID example", value(seriesRows.find(r => /request/i.test(value(r.entityType ?? r.key ?? r.label)))?.example)],
+                ["Case ID example", value(seriesRows.find(r => /case/i.test(value(r.entityType ?? r.key ?? r.label)))?.example)],
+                ["Task ID example", value(seriesRows.find(r => /task/i.test(value(r.entityType ?? r.key ?? r.label)))?.example)],
                 ["Deletion policy", "Archive only"],
                 ["Charge model", "Free Sewa"],
               ]}
             />
             <Buttons>
               <Btn primary onClick={async () => { if (!live.id) return; const result = await authorizedRequest<CrmRecord[]>(`/master-data/${live.id}/history`); notice.show(result.data.map(row => value(row.summary)).join("\n") || EMPTY); }}>Review change history</Btn>
-              <Btn disabled onClick={() => setTab("ID Series")}>Manage ID series</Btn>
+              <Btn disabled={!live.can("master_data.view")} onClick={() => setTab("ID Series")}>Manage ID series</Btn>
             </Buttons>
           </Panel>
         </Col>

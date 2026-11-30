@@ -4,6 +4,11 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -89,35 +94,59 @@ const templateRows: TemplateRow[] = [
 
 export default function SA052CommunicationTemplates() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(notice.show);
+  const templatesQuery = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/templates?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Templates");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [selected, setSelected] = useState<TemplateRow>(templateRows[0]);
+  const [selectedId, setSelectedId] = useState<string>("");
 
-  const rows = templateRows.filter((r) => {
+  const liveRows: TemplateRow[] = records(templatesQuery.data).map((t) => ({
+    id: text(t.id),
+    channel: humanize(text(t.channel, "")),
+    purpose: text(t.name ?? t.purpose),
+    language: humanize(text(t.language ?? "Hindi", "")),
+    version: `v${text(t.version ?? 1)}`,
+    status: humanize(text(t.status, "")),
+    body: text(t.body),
+    vars: Array.isArray(t.variables) ? t.variables.map(String).join(", ") : text(t.variables),
+  }));
+
+  const rows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.id, r.channel, r.purpose, r.language, r.status].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
     return matchesQ && matchesStatus;
   });
+  const selected = rows.find((r) => r.id === selectedId) ?? rows[0] ?? { id: EMPTY, channel: EMPTY, purpose: EMPTY, language: EMPTY, version: EMPTY, status: EMPTY, body: EMPTY, vars: EMPTY };
 
   const cycleFilter = () => {
     const order = ["All", "Approved", "Review", "Draft", "Retired"];
     const next = order[(order.indexOf(statusFilter) + 1) % order.length];
     setStatusFilter(next);
-    notice.show(`Filter: ${next} templates (demo).`);
   };
+
+  async function createTemplate() {
+    if (!can("communication.manage") || mutation.busy) return;
+    const name = window.prompt("Template name / purpose:")?.trim();
+    const channel = window.prompt("Channel (WHATSAPP, EMAIL, SMS, IN_APP):")?.trim().toUpperCase();
+    const body = window.prompt("Template body:")?.trim();
+    if (!name || !channel || !body) return;
+    await mutation.run("/comms/templates", { body: { name, channel, body, language: "en" } }, "Template draft created.");
+    templatesQuery.reload();
+  }
 
   return (
     <SuperAdminFrame active="communication-hub">
       <Sa51Header code="SA-052" title="Notification & Communication Templates" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="18" label="Approved" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="06" label="Draft" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="03" label="Pending review" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="04" label="Retired" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="02" label="Languages" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="04" label="Channels" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(liveRows.filter((r) => /approved|active/i.test(r.status)).length)} label="Approved" sub="Live register" />
+        <KpiTile tone="green" icon={Bell} value={count(liveRows.filter((r) => /draft/i.test(r.status)).length)} label="Draft" sub="Live register" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(liveRows.filter((r) => /review|pending/i.test(r.status)).length)} label="Pending review" sub="Live register" />
+        <KpiTile tone="purple" icon={Users} value={count(liveRows.filter((r) => /retired|archived/i.test(r.status)).length)} label="Retired" sub="Live register" />
+        <KpiTile tone="sky" icon={Layers} value={count(new Set(liveRows.map((r) => r.language)).size)} label="Languages" sub="Configured" />
+        <KpiTile tone="green" icon={Radio} value={count(new Set(liveRows.map((r) => r.channel)).size)} label="Channels" sub="Configured" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -145,7 +174,7 @@ export default function SA052CommunicationTemplates() {
                     {rows.map((r) => (
                       <tr
                         key={r.id}
-                        onClick={() => setSelected(r)}
+                        onClick={() => setSelectedId(r.id)}
                         className={`cursor-pointer last:[&>td]:border-b-0 ${selected.id === r.id ? "bg-[#eef4ff]" : "even:bg-[#f8fafd] hover:bg-[#f2f6ff]"}`}
                       >
                         <td className={sa51TableCell}>{r.id}</td>
@@ -166,10 +195,16 @@ export default function SA052CommunicationTemplates() {
               </div>
             </div>
             <div className="mt-[8px] flex items-center gap-[8px]">
-              <Sa51Btn primary onClick={() => notice.show("New template draft created with required variable validation (demo).")}>
+              <Sa51Btn primary disabled={!can("communication.manage") || mutation.busy} onClick={createTemplate}>
                 Create template
               </Sa51Btn>
-              <Sa51Btn onClick={() => notice.show(`Reviewing ${selected.id} (${selected.version}) approval history (demo).`)}>
+              <Sa51Btn
+                disabled={!selected.id || selected.id === EMPTY || !can("communication.manage") || mutation.busy}
+                onClick={async () => {
+                  await mutation.run(`/comms/templates/${selected.id}/submit`, { body: { version: Number(selected.version.replace(/\D/g, "")) || 1 } }, "Template submitted for approval.");
+                  templatesQuery.reload();
+                }}
+              >
                 Review version
               </Sa51Btn>
             </div>
@@ -201,10 +236,17 @@ export default function SA052CommunicationTemplates() {
               />
             </div>
             <div className="mt-[10px] flex items-center gap-[8px]">
-              <Sa51Btn primary onClick={() => notice.show(`Masked sample preview rendered for ${selected.id} (demo).`)}>
+              <Sa51Btn
+                primary
+                disabled={!selected.id || selected.id === EMPTY || mutation.busy}
+                onClick={async () => {
+                  const res = await mutation.run<{ rendered?: string }>(`/comms/templates/${selected.id}/preview`, { body: {} });
+                  if (res?.rendered) notice.show(res.rendered);
+                }}
+              >
                 Preview
               </Sa51Btn>
-              <Sa51Btn onClick={() => notice.show(`Test send queued to authorised recipient for ${selected.id} (demo).`)}>
+              <Sa51Btn onClick={() => notice.show(`${selected.id} · ${selected.status}`)}>
                 Test send
               </Sa51Btn>
             </div>

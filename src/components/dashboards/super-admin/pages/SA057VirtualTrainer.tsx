@@ -4,6 +4,11 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -33,19 +38,32 @@ const configRows = [
 
 export default function SA057VirtualTrainer() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(notice.show);
+  const trainers = useCrmQuery<CrmRecord[]>(can("training.edit") ? "/training/virtual-trainers?limit=50" : can("training.view") ? "/training/virtual-trainers/available" : null);
   const [tab, setTab] = useState<Tab>("Configuration");
+  const list = records(trainers.data);
+  const active = list[0];
+  const liveConfigRows = active ? [
+    { config: "Trainer name", value: text(active.name), validation: humanize(text(active.status, "")) },
+    { config: "Audience", value: text(active.audience ?? "Operations User"), validation: "Scoped" },
+    { config: "Language", value: Array.isArray(active.languages) ? active.languages.join(" / ") : text(active.language ?? "Hindi / English"), validation: "Enabled" },
+    { config: "Knowledge source", value: text(active.knowledgeSource ?? "Approved SOP library"), validation: "Versioned" },
+    { config: "Voice mode", value: "Text only (modes.voice: false)", validation: "Policy" },
+    { config: "Revision", value: `v${text(active.revision ?? active.version ?? 1)}`, validation: humanize(text(active.status, "")) },
+  ] : [];
 
   return (
     <SuperAdminFrame active="training-excellence">
       <Sa51Header code="SA-057" title="AI Virtual Trainer Configuration" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="Sewa Sathi" label="Trainer" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="02" label="Languages" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="Approved" label="Knowledge" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="Sandbox" label="Practice mode" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="Required" label="Review" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="Draft" label="Release" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={active ? text(active.name) : EMPTY} label="Trainer" sub="Live config" />
+        <KpiTile tone="green" icon={Bell} value={count(Array.isArray(active?.languages) ? active.languages.length : active ? 2 : undefined)} label="Languages" sub="Configured" />
+        <KpiTile tone="orange" icon={CircleCheck} value="Approved" label="Knowledge" sub="SOP library" />
+        <KpiTile tone="purple" icon={Users} value="Text only" label="Practice mode" sub="Policy" />
+        <KpiTile tone="sky" icon={Layers} value={count(list.length)} label="Trainers" sub="Total" />
+        <KpiTile tone="green" icon={Radio} value={active ? humanize(text(active.status, "")) : EMPTY} label="Release" sub="Current state" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -63,7 +81,7 @@ export default function SA057VirtualTrainer() {
                   </tr>
                 </thead>
                 <tbody>
-                  {configRows.map((r) => (
+                  {liveConfigRows.map((r) => (
                     <tr key={r.config} className="even:bg-[#f8fafd] last:[&>td]:border-b-0 hover:bg-[#eef4ff]">
                       <td className={sa51TableCell}>{r.config}</td>
                       <td className={sa51TableCell}>{r.value}</td>

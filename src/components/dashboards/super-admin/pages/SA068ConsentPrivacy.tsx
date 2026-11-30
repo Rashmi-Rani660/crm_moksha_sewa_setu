@@ -2,7 +2,11 @@
 
 /** SA-068 — Consent & Privacy Management. Demo data. */
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDate } from "@/lib/format";
 import { ArrowRight, Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
   KpiRow,
@@ -61,22 +65,41 @@ const STATUS_BADGE: Record<ConsentStatus, string> = {
 };
 
 export default function SA068ConsentPrivacy() {
+  const { can } = useCrmAccess();
+  const consentsQuery = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/consents?limit=100" : null);
+  const privacyQuery = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/privacy-requests?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("CNS-003");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return CONSENTS;
-    return CONSENTS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.relatedRecord.toLowerCase().includes(q) ||
-        r.purpose.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveConsents: ConsentRecord[] = records(consentsQuery.data).map((c) => {
+    const st = humanize(text(c.status, ""));
+    return {
+      id: text(c.consentNo ?? c.id),
+      relatedRecord: text(c.subjectRef ?? c.entityLabel ?? c.entityId),
+      purpose: text(c.purpose),
+      grantedDate: shortDate(text(c.grantedAt ?? c.createdAt, "")),
+      retention: text(c.retentionPolicy ?? "Policy based"),
+      status: /withdrawn|revoked/i.test(st) ? "Withdrawn" : /active|granted/i.test(st) ? "Active" : "Review",
+      withdrawal: c.withdrawnAt ? shortDate(text(c.withdrawnAt, "")) : "None",
+      processing: /withdrawn/i.test(st) ? "Stopped" : "Active",
+      owner: "Privacy Admin",
+      evidence: "Versioned notice",
+    };
+  });
 
-  const selected = CONSENTS.find((r) => r.id === selectedId) ?? CONSENTS[2];
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveConsents
+    : liveConsents.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.relatedRecord.toLowerCase().includes(q) ||
+          r.purpose.toLowerCase().includes(q),
+      );
+
+  const selected = liveConsents.find((r) => r.id === selectedId) ?? liveConsents[0] ?? { id: EMPTY, relatedRecord: EMPTY, purpose: EMPTY, grantedDate: EMPTY, retention: EMPTY, status: "Review" as ConsentStatus, withdrawal: EMPTY, processing: EMPTY, owner: EMPTY, evidence: EMPTY };
+  const privRows = records(privacyQuery.data);
 
   return (
     <SuperAdminFrame active="system-security">
@@ -92,12 +115,12 @@ export default function SA068ConsentPrivacy() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value="124" label="Consent records" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="04" label="Withdrawn" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="03" label="Requests due" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="01" label="Exceptions" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="05" label="Privacy requests" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="02" label="Review pending" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={count(liveConsents.length)} label="Consent records" sub="Live register" icon={Radio} />
+          <KpiTile tone="green" value={count(liveConsents.filter((c) => c.status === "Withdrawn").length)} label="Withdrawn" sub="Live register" icon={Bell} />
+          <KpiTile tone="orange" value={count(privRows.filter((p) => text(p.status) === "PENDING").length)} label="Requests due" sub="Live register" icon={CircleCheck} />
+          <KpiTile tone="purple" value={count(liveConsents.filter((c) => c.status === "Review").length)} label="Exceptions" sub="Live register" icon={UsersRound} />
+          <KpiTile tone="blue" value={count(privRows.length)} label="Privacy requests" sub="Live register" icon={Network} />
+          <KpiTile tone="green" value={count(privRows.filter((p) => text(p.status) === "IN_REVIEW").length)} label="Review pending" sub="Live register" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

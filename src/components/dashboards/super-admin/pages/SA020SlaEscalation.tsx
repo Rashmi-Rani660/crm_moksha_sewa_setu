@@ -13,7 +13,7 @@ import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
 import { useCrmMutation } from "@/lib/api/useCrmMutation";
 import { useDashboardData } from "@/lib/crm/useDashboardData";
-import { EMPTY, choose, records, text as value, type CrmRecord } from "@/lib/crm/data";
+import { EMPTY, choose, reason, records, text as value, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import { useNotice } from "@/components/dashboards/super-admin/kit";
 import { screenPicker1120 } from "@/components/dashboards/super-admin/routes";
@@ -51,8 +51,34 @@ export default function SA020SlaEscalation() {
     setTab("Escalation Matrix");
     const escalation = choose(records(escalations.data), "Choose escalation", "reference");
     if (!escalation) return;
+    if (escalation.status === "OPEN" && can("sla.manage") && window.confirm(`Resolve ${value(escalation.reference)}?`)) {
+      const note = reason(); if (!note) return;
+      await mutation.run(`/sla/escalations/${escalation.id}/resolve`, { body: { reason: note } }, "Escalation resolved.");
+      escalations.reload();
+      return;
+    }
     notice.show(`${value(escalation.reference)}: ${value(escalation.status)}`);
     if (escalation.status === "OPEN" && window.confirm("Acknowledge this escalation?")) await mutation.run(`/sla/escalations/${escalation.id}/acknowledge`, { method: "POST" }, "Escalation acknowledged.");
+  }
+  async function escalateSelected() {
+    if (!can("sla.manage") || mutation.busy) return;
+    const item = choose(records(monitor.data?.items), "Choose SLA item to escalate", "reference");
+    if (!item?.entityType || !item?.entityId) return;
+    const note = reason("Escalation reason (min 5 characters):"); if (!note) return;
+    await mutation.run("/sla/escalations", { body: { entityType: item.entityType, entityId: item.entityId, reason: note, notify: true } }, "Escalation created.");
+    escalations.reload();
+    monitor.reload();
+  }
+  async function reassignEscalation() {
+    if (!can("sla.manage") || mutation.busy) return;
+    const escalation = choose(records(escalations.data), "Choose escalation to reassign", "reference");
+    if (!escalation) return;
+    const assignees = await (await import("@/lib/api/authorized")).authorizedRequest<CrmRecord[]>("/tasks/assignees");
+    const target = choose(records(assignees.data), "Choose new assignee");
+    if (!target) return;
+    const note = reason("Reassignment reason (min 5 characters):"); if (!note) return;
+    await mutation.run(`/sla/escalations/${escalation.id}/reassign`, { body: { assigneeId: target.id, reason: note } }, "Escalation reassigned.");
+    escalations.reload();
   }
   const rows: Row[] = records(monitor.data?.items).map(item => ({ ref: value(item.reference), type: humanize(value(item.entityType,"")), owner: EMPTY, left: shortDateTime(value(item.dueAt,"")), esc: EMPTY, status: humanize(value(item.slaState,"")), admin: EMPTY, ack: EMPTY, priority: humanize(value(item.priority,"")) }));
   const { q, setQ, f, set, reset, text } = useFilters({ type: "All SLA types", priority: "All priority" });
@@ -95,12 +121,12 @@ export default function SA020SlaEscalation() {
             <Buttons>
               <Btn
                 primary
-                disabled
-                onClick={() => notice.show(EMPTY)}
+                disabled={!can("sla.manage") || mutation.busy}
+                onClick={escalateSelected}
               >
                 Escalate selected
               </Btn>
-              <Btn disabled onClick={() => notice.show(EMPTY)}>Reassign</Btn>
+              <Btn disabled={!can("sla.manage") || mutation.busy} onClick={reassignEscalation}>Reassign</Btn>
               <Btn onClick={() => setTab("Pause History")}>Review pause</Btn>
             </Buttons>
           </Panel>

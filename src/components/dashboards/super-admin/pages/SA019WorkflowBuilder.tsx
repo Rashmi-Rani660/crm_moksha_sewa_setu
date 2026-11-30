@@ -9,8 +9,9 @@
  */
 
 import { useState } from "react";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { useResource } from "@/lib/crm/useResource";
-import { EMPTY, count, text, records } from "@/lib/crm/data";
+import { EMPTY, count, text, records, type CrmRecord } from "@/lib/crm/data";
 import { useNotice } from "@/components/dashboards/super-admin/kit";
 import { screenPicker1120 } from "@/components/dashboards/super-admin/routes";
 import { Btn, Buttons, Check, Col, Columns, DataTable, Field, Flow, KVList, NativeSelect, Panel, Screen, TextBox, ink } from "@/components/dashboards/super-admin/screen-kit";
@@ -27,6 +28,7 @@ export default function SA019WorkflowBuilder() {
   const library = live.rows.map(row => ({ id: text(row.id), name: text(row.name), version: text(row.version), state: text(row.status) }));
   const [selected, setSelected] = useState("");
   const t = library.find((x) => x.name === selected) ?? library[0] ?? { id: "", name: EMPTY, version: EMPTY, state: EMPTY };
+  const history = useCrmQuery<CrmRecord[]>(live.can("workflows.view") && t.id ? `/tasks/templates/${t.id}/history` : null);
   const steps = records(live.detail.data?.steps).map(step => [text(step.title), EMPTY, text(step.typeCode), text(step.dueInMinutes)]);
   const [name, setName] = useState("");
   const [mode, setMode] = useState<string>(modeOpts[0]);
@@ -104,7 +106,7 @@ export default function SA019WorkflowBuilder() {
           <Panel title="Publishing safeguards">
             {safeguards.map((s) => <Check key={s} label={s} checked disabled />)}
             <Buttons className="!mt-[8px]">
-              <Btn primary disabled onClick={() => setTab("Version History")}>View versions</Btn>
+              <Btn primary disabled={!t.id || !live.can("workflows.view")} onClick={() => { setTab("Version History"); const items = records(history.data); notice.show(items.map(h => `v${text(h.revision ?? h.version)}: ${text(h.summary ?? h.status)}`).join("\n") || "No revision history yet."); }}>View versions</Btn>
               <Btn disabled onClick={() => notice.show(EMPTY)}>Compare changes</Btn>
             </Buttons>
             <div className="mt-[6px]">

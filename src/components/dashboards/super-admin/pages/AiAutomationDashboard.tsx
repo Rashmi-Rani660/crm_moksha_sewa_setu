@@ -1,6 +1,8 @@
 "use client";
 
 import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import { useNotice } from "@/components/dashboards/super-admin/kit";
+import { useAiScreen } from "@/lib/crm/useAiScreen";
 
 /** SA-046 — AI & Automation Dashboard (demo data; channel spend sums to ₹8,450). */
 const spec: ScreenSpec = {
@@ -69,5 +71,7 @@ const spec: ScreenSpec = {
 };
 
 export default function AiAutomationDashboard() {
-  return <RegisterScreen spec={spec} />;
+  const notice = useNotice();
+  const { wired, selectedIndex, setSelectedIndex, onAction } = useAiScreen(spec, notice.show);
+  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
 }

@@ -2,7 +2,11 @@
 
 /** SA-067 — Data Access & Export Control. Demo data. */
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import { ArrowRight, Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
   KpiRow,
@@ -62,23 +66,41 @@ const STATUS_BADGE: Record<ExportStatus, string> = {
 };
 
 export default function SA067ExportControl() {
+  const { can } = useCrmAccess();
+  const exportsQuery = useCrmQuery<CrmRecord[]>(can("reports.view") ? "/exports?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("EXP-001");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return EXPORTS;
-    return EXPORTS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.user.toLowerCase().includes(q) ||
-        r.scope.toLowerCase().includes(q) ||
-        r.purpose.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveExports: ExportRecord[] = records(exportsQuery.data).map((e) => {
+    const st = humanize(text(e.status, ""));
+    return {
+      id: text(e.exportNo ?? e.id),
+      user: text(at(e, "requestedBy.name") ?? "Admin"),
+      scope: text(e.scope ?? e.source),
+      purpose: text(e.purpose ?? e.reason),
+      approver: text(at(e, "approvedBy.name") ?? "Super Admin"),
+      status: /approved|completed/i.test(st) ? "Approved" : /denied|rejected|cancelled/i.test(st) ? "Denied" : "Review",
+      classification: humanize(text(e.classification ?? "Confidential", "")),
+      allowedFields: Array.isArray(e.fields) ? e.fields.join(", ") : text(e.allowedFields ?? "Authorised fields"),
+      excluded: "PII masked / excluded",
+      maskedLines: [],
+      expiry: e.expiresAt ? shortDateTime(text(e.expiresAt, "")) : "24 hours",
+    };
+  });
 
-  const selected = EXPORTS.find((r) => r.id === selectedId) ?? EXPORTS[0];
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveExports
+    : liveExports.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.user.toLowerCase().includes(q) ||
+          r.scope.toLowerCase().includes(q) ||
+          r.purpose.toLowerCase().includes(q),
+      );
+
+  const selected = liveExports.find((r) => r.id === selectedId) ?? liveExports[0] ?? { id: EMPTY, user: EMPTY, scope: EMPTY, purpose: EMPTY, approver: EMPTY, status: "Review" as ExportStatus, classification: EMPTY, allowedFields: EMPTY, excluded: EMPTY, maskedLines: [], expiry: EMPTY };
 
   return (
     <SuperAdminFrame active="system-security">
@@ -94,12 +116,12 @@ export default function SA067ExportControl() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value="12" label="Export requests" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="07" label="Approved" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="02" label="Denied" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="03" label="Review due" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="01" label="Expired links" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="00" label="Policy exceptions" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={count(liveExports.length)} label="Export requests" sub="Live register" icon={Radio} />
+          <KpiTile tone="green" value={count(liveExports.filter((e) => e.status === "Approved").length)} label="Approved" sub="Live register" icon={Bell} />
+          <KpiTile tone="orange" value={count(liveExports.filter((e) => e.status === "Denied").length)} label="Denied" sub="Live register" icon={CircleCheck} />
+          <KpiTile tone="purple" value={count(liveExports.filter((e) => e.status === "Review").length)} label="Review due" sub="Live register" icon={UsersRound} />
+          <KpiTile tone="blue" value={count(records(exportsQuery.data).filter((e) => text(e.status) === "EXPIRED").length)} label="Expired links" sub="Live register" icon={Network} />
+          <KpiTile tone="green" value="00" label="Policy exceptions" sub="Enforced" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

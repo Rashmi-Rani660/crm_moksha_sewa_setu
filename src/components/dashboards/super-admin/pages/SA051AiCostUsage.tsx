@@ -4,6 +4,9 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { EMPTY, money, records, text, type CrmRecord } from "@/lib/crm/data";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -44,11 +47,26 @@ const dailyTrend = [
 
 export default function SA051AiCostUsage() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const aiStatus = useCrmQuery<CrmRecord>(can("ai_automation.view") ? "/ai/status" : null);
   const [tab, setTab] = useState<Tab>("Usage overview");
   const [q, setQ] = useState("");
   const [channelFilter, setChannelFilter] = useState<"All" | "Voice" | "Text">("All");
 
-  const filteredRows = ledgerRows.filter((r) => {
+  const st = aiStatus.data;
+  const budget = Number(st?.budgetPaise ?? 0);
+  const used = Number(st?.usedPaise ?? 0);
+  const remaining = Math.max(0, budget - used);
+  const pct = budget > 0 ? `${((used / budget) * 100).toFixed(1)}%` : EMPTY;
+  const liveRows: LedgerRow[] = records(st?.channels).map((c) => ({
+    channel: text(c.channel ?? c.name),
+    usage: text(c.usage ?? c.count),
+    cost: money(c.costPaise ?? c.cost),
+    limit: money(c.limitPaise ?? c.limit),
+    status: text(c.status ?? "Within limit"),
+  }));
+
+  const filteredRows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.channel, r.usage, r.cost, r.limit, r.status].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesChannel =
       channelFilter === "All" ||
@@ -59,7 +77,6 @@ export default function SA051AiCostUsage() {
   const cycleFilter = () => {
     const next = channelFilter === "All" ? "Voice" : channelFilter === "Voice" ? "Text" : "All";
     setChannelFilter(next);
-    notice.show(`Filter: ${next} channels (demo).`);
   };
 
   return (
@@ -67,12 +84,12 @@ export default function SA051AiCostUsage() {
       <Sa51Header code="SA-051" title="AI Cost & Usage Control" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="₹15,000" label="Monthly budget" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="₹8,450" label="Consumed" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="₹6,550" label="Remaining" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="₹4,200" label="Voice cost" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="₹2,300" label="Text AI cost" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="56.3%" label="Budget used" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={st ? money(budget) : EMPTY} label="Monthly budget" sub="Live AI status" />
+        <KpiTile tone="green" icon={Bell} value={st ? money(used) : EMPTY} label="Consumed" sub="Live AI status" />
+        <KpiTile tone="orange" icon={CircleCheck} value={st ? money(remaining) : EMPTY} label="Remaining" sub="Live AI status" />
+        <KpiTile tone="purple" icon={Users} value={st?.voiceCostPaise != null ? money(st.voiceCostPaise) : EMPTY} label="Voice cost" sub="Live AI status" />
+        <KpiTile tone="sky" icon={Layers} value={st?.textCostPaise != null ? money(st.textCostPaise) : EMPTY} label="Text AI cost" sub="Live AI status" />
+        <KpiTile tone="green" icon={Radio} value={pct} label="Budget used" sub="Live AI status" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />

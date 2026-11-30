@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -34,11 +38,22 @@ const recRows: RecRow[] = [
 
 export default function SA060Recognition() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const recs = useCrmQuery<CrmRecord[]>(can("training.view") ? "/performance/recognition?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Recognition");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "Approved" | "Review">("All");
 
-  const rows = recRows.filter((r) => {
+  const liveRows: RecRow[] = records(recs.data).map((r) => ({
+    id: text(r.recognitionNo ?? r.id),
+    recipient: text(at(r, "recipient.name") ?? r.recipientName),
+    category: humanize(text(r.category ?? r.title, "")),
+    evidence: text(r.evidence ?? r.reason),
+    reviewer: text(at(r, "nominatedBy.name") ?? "Independent"),
+    status: humanize(text(r.status, "")),
+  }));
+
+  const rows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.id, r.recipient, r.category, r.evidence, r.status].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
     return matchesQ && matchesStatus;
@@ -47,7 +62,6 @@ export default function SA060Recognition() {
   const cycleFilter = () => {
     const next = statusFilter === "All" ? "Approved" : statusFilter === "Approved" ? "Review" : "All";
     setStatusFilter(next);
-    notice.show(`Filter: ${next} recognitions (demo).`);
   };
 
   return (
@@ -55,12 +69,12 @@ export default function SA060Recognition() {
       <Sa51Header code="SA-060" title="Sewa Excellence & Recognition" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="12" label="Recognitions" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="06" label="Milestones" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="03" label="Pending review" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="09" label="Approved" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="03" label="Training alerts" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="Consent only" label="Published" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(liveRows.length)} label="Recognitions" sub="Live register" />
+        <KpiTile tone="green" icon={Bell} value={count(liveRows.filter((r) => /milestone/i.test(r.category)).length)} label="Milestones" sub="Live register" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(liveRows.filter((r) => /pending|review/i.test(r.status)).length)} label="Pending review" sub="Live register" />
+        <KpiTile tone="purple" icon={Users} value={count(liveRows.filter((r) => /approved/i.test(r.status)).length)} label="Approved" sub="Live register" />
+        <KpiTile tone="sky" icon={Layers} value="00" label="Training alerts" sub="Live register" />
+        <KpiTile tone="green" icon={Radio} value="Consent only" label="Published" sub="Policy" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />

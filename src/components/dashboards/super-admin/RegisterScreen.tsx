@@ -161,18 +161,30 @@ function Actions({ items, onAct, primary = true }: { items: string[]; onAct: (a:
 
 /* ---------------------------------- screen --------------------------------- */
 
-export default function RegisterScreen({ spec, onAction }: { spec: ScreenSpec; onAction?: (action: string) => void }) {
+export default function RegisterScreen({
+  spec,
+  onAction,
+  selectedIndex = 0,
+  onSelectRow,
+  onTabChange,
+}: {
+  spec: ScreenSpec;
+  onAction?: (action: string, selectedRow?: string[], selectedIndex?: number, tab?: string) => void;
+  selectedIndex?: number;
+  onSelectRow?: (index: number) => void;
+  onTabChange?: (tab: string) => void;
+}) {
   const [tab, setTab] = useState(spec.tabs[0]);
   const [q, setQ] = useState("");
 
-  // TODO: wire each action to its API; until then the buttons do nothing.
-  const act = (what: string) => onAction?.(what);
   const { register, side, lower } = spec;
   const total = register.columns.reduce((a, c) => a + c.w, 0);
   const query = q.trim().toLowerCase();
   const matchedGroup = screenPicker.find((s) => s.code === spec.code)?.group;
   const siblings = matchedGroup ? screenPicker.filter((s) => s.group === matchedGroup) : screenPicker;
   const rows = query ? register.rows.filter((r) => r.some((c) => c.toLowerCase().includes(query))) : register.rows;
+  const activeRow = rows[selectedIndex] ?? rows[0];
+  const act = (what: string) => onAction?.(what, activeRow, selectedIndex, tab);
 
   return (
     <SuperAdminFrame active={spec.active}>
@@ -223,6 +235,7 @@ export default function RegisterScreen({ spec, onAction }: { spec: ScreenSpec; o
                 aria-selected={on}
                 onClick={() => {
                   setTab(t);
+                  onTabChange?.(t);
                 }}
                 className={`h-[34px] min-w-[150px] flex-1 whitespace-nowrap px-[10px] pt-px text-[14.2px] lg:h-full lg:min-w-0 ${i > 0 ? "border-l border-[#d9e1eb]" : ""} ${
                   on ? "border-l-0 bg-[linear-gradient(90deg,#086eed_0%,#093cdd_100%)] text-white" : `${ink} hover:bg-[#f3f6fc]`
@@ -270,7 +283,11 @@ export default function RegisterScreen({ spec, onAction }: { spec: ScreenSpec; o
                 </thead>
                 <tbody>
                   {rows.map((r, ri) => (
-                    <tr key={`${r[0]}-${ri}`} className="h-[36px] border-b border-[#dce4ee]">
+                    <tr
+                      key={`${r[0]}-${ri}`}
+                      onClick={() => onSelectRow?.(ri)}
+                      className={`h-[36px] border-b border-[#dce4ee] ${onSelectRow ? "cursor-pointer hover:bg-[#eef2ff]" : ""} ${onSelectRow && ri === selectedIndex ? "bg-[#eef2ff]" : ""}`}
+                    >
                       {r.map((cell, ci) => {
                         const c = register.columns[ci];
                         return (

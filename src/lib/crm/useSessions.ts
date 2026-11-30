@@ -15,15 +15,16 @@ export function useSessions(kind: "sessions" | "devices", show: (message: string
   const list = useCrmQuery<CrmRecord[]>(access.profile ? own ? `/auth/${kind}` : `/users/${person?.id}/${kind}` : null);
   const mutation = useCrmMutation(show);
   const selectUser = () => { const chosen = choose(records(users.data),"Select user"); if (chosen) setPerson(chosen); };
-  const canRevoke = (id: string) => !!id && !mutation.busy && (own || kind === "devices" && access.can("users.edit"));
+  const canRevoke = (id: string) => !!id && !mutation.busy && (own || access.can("users.edit"));
   async function revoke(id: string) {
     if (!canRevoke(id)) return;
     if (own) {
       const result = await mutation.run<null>(`/auth/${kind}/${id}`, { method: "DELETE" }, "Revoked.");
       if (result !== undefined && kind === "sessions" && readTokens()?.sessionId === id) endSession("Your session has ended. Please sign in again.");
-    } else if (kind === "devices") {
+    } else {
       const note = reason(); if (!note) return;
-      await mutation.run(`/users/${person?.id}/devices/${id}/revoke`, { body: { reason: note } }, "Device revoked.");
+      const segment = kind === "sessions" ? "sessions" : "devices";
+      await mutation.run(`/users/${person?.id}/${segment}/${id}/revoke`, { body: { reason: note } }, kind === "sessions" ? "Session revoked." : "Device revoked.");
     }
   }
   return { ...access,list,users,person,own,mutation,selectUser,canRevoke,revoke,

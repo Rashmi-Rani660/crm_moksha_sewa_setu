@@ -2,7 +2,11 @@
 
 /** SA-070 — Backup Schedule & Restoration. Demo data. */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
   KpiRow,
@@ -56,21 +60,32 @@ const STATUS_BADGE: Record<ScheduleStatus, string> = {
 };
 
 export default function SA070BackupSchedule() {
+  const { can } = useCrmAccess();
+  const policy = useCrmQuery<CrmRecord>(can("backup.view") ? "/backup/policy" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("SCH-001");
+  const [selectedId, setSelectedId] = useState("");
   const [selectedDay, setSelectedDay] = useState(26);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return SCHEDULES;
-    return SCHEDULES.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.scope.toLowerCase().includes(q) ||
-        r.destination.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const p = policy.data;
+  const liveSchedules: ScheduleRecord[] = records(p?.schedules ?? (p ? [p] : [])).map((s, i) => ({
+    id: text(s.code ?? s.id ?? `SCH-00${i + 1}`),
+    scope: text(s.scope ?? "CRM database"),
+    frequency: text(s.cron ?? s.frequency ?? "Daily 02:00"),
+    destination: text(s.destination ?? "Encrypted vault"),
+    retention: s.retentionDays ? `${text(s.retentionDays)} days` : "Policy based",
+    status: text(s.status) === "SCHEDULED" ? "Scheduled" : "Active",
+  }));
+
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveSchedules
+    : liveSchedules.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.scope.toLowerCase().includes(q) ||
+          r.destination.toLowerCase().includes(q),
+      );
 
   return (
     <SuperAdminFrame active="backup-recovery">
@@ -86,12 +101,12 @@ export default function SA070BackupSchedule() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value="Daily + logs" label="Schedule" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="Policy based" label="Retention" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="Required" label="Encryption" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="Pending" label="Restore approval" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="02:00 AM" label="Next backup" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="Monthly" label="Test cadence" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={p ? text(p.frequency ?? "Daily") : EMPTY} label="Schedule" sub="Live policy" icon={Radio} />
+          <KpiTile tone="green" value={p?.retentionDays ? `${text(p.retentionDays)}d` : "Policy based"} label="Retention" sub="Live policy" icon={Bell} />
+          <KpiTile tone="orange" value="Required" label="Encryption" sub="Enforced" icon={CircleCheck} />
+          <KpiTile tone="purple" value={p ? humanize(text(p.restoreApproval ?? "Required", "")) : EMPTY} label="Restore approval" sub="Maker-checker" icon={UsersRound} />
+          <KpiTile tone="blue" value={p ? text(p.nextRunTime ?? "02:00 AM") : EMPTY} label="Next backup" sub="Scheduled" icon={Network} />
+          <KpiTile tone="green" value={p ? text(p.testCadence ?? "Monthly") : EMPTY} label="Test cadence" sub="DR policy" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

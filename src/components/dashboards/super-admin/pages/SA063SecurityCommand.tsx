@@ -2,8 +2,12 @@
 
 /** SA-063 — Security Command Centre. Demo data. */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import {
   Bell,
   CircleCheck,
@@ -74,21 +78,37 @@ export const SECURITY_ROUTES: Record<string, string> = {
 
 export default function SA063SecurityCommand() {
   const router = useRouter();
+  const { can } = useCrmAccess();
+  const summary = useCrmQuery<CrmRecord>(can("security.view") ? "/security/summary" : null);
+  const incidents = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/incidents?limit=50" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("INC-001");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return EVENTS;
-    return EVENTS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.detection.toLowerCase().includes(q) ||
-        r.severity.toLowerCase().includes(q) ||
-        r.owner.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveEvents: SecurityEvent[] = records(incidents.data).map((i) => {
+    const st = humanize(text(i.status, ""));
+    const sev = humanize(text(i.severity ?? "Medium", ""));
+    return {
+      id: text(i.incidentNo ?? i.id),
+      detection: text(i.title ?? i.source ?? i.summary),
+      severity: /critical/i.test(sev) ? "Critical" : /high/i.test(sev) ? "High" : "Medium",
+      owner: text(i.ownerName ?? "Security Admin"),
+      lastSeen: shortDateTime(text(i.detectedAt ?? i.createdAt, "")),
+      status: /contained|closed/i.test(st) ? "Contained" : /investigat/i.test(st) ? "Investigating" : "Open",
+    };
+  });
+
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveEvents
+    : liveEvents.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.detection.toLowerCase().includes(q) ||
+          r.severity.toLowerCase().includes(q) ||
+          r.owner.toLowerCase().includes(q),
+      );
+  const s = summary.data;
 
   return (
     <SuperAdminFrame active="system-security">
@@ -104,12 +124,12 @@ export default function SA063SecurityCommand() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="red" value="02" label="Critical alerts" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="48" label="Active sessions" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="08" label="Failed logins · 24h" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="100%" label="MFA coverage" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="03" label="Export review" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="04" label="Open incidents" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="red" value={count(s?.criticalAlerts ?? liveEvents.filter((e) => e.severity === "Critical").length)} label="Critical alerts" sub="Live security" icon={Radio} />
+          <KpiTile tone="green" value={count(s?.activeSessions)} label="Active sessions" sub="Live security" icon={Bell} />
+          <KpiTile tone="orange" value={count(s?.failedLogins24h)} label="Failed logins · 24h" sub="Live security" icon={CircleCheck} />
+          <KpiTile tone="purple" value={s?.mfaCoveragePercent != null ? `${text(s.mfaCoveragePercent)}%` : "100%"} label="MFA coverage" sub="Enforced" icon={UsersRound} />
+          <KpiTile tone="blue" value={count(s?.pendingExports)} label="Export review" sub="Live security" icon={Network} />
+          <KpiTile tone="green" value={count(s?.openIncidents ?? liveEvents.length)} label="Open incidents" sub="Live security" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

@@ -71,7 +71,9 @@ export function usePlanner(show: (message: string) => void) {
   const range = { from: start, to: start ? new Date(Date.parse(start) + 31 * 86400000).toISOString() : "" };
   const planner = useCrmQuery<CrmRecord[]>(today && access.can("planner.view") ? `/workforce/planner${qs(range)}` : null);
   const handovers = useCrmQuery<CrmRecord[]>(access.can("planner.view") ? "/workforce/handovers?limit=100" : null);
-  const recipients = useCrmQuery<CrmRecord[]>(access.can("users.view") ? "/users?status=ACTIVE&limit=100" : null);
+  const recipients = useCrmQuery<CrmRecord[]>(
+    access.can("users.view") ? "/users?status=ACTIVE&limit=100" : access.can("planner.create") ? "/workforce/handovers/recipients" : null,
+  );
   const mutation = useCrmMutation(show);
   async function add() {
     const title = window.prompt("Reminder title:")?.trim(); const startAt = istTimestamp(window.prompt("When (YYYY-MM-DD HH:MM, IST):") || "");

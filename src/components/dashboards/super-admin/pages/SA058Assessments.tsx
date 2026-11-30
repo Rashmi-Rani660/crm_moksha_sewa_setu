@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -35,11 +39,22 @@ const assessmentRows: AssessmentRow[] = [
 
 export default function SA058Assessments() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const assignments = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/assignments?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Assessments");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
 
-  const rows = assessmentRows.filter((r) => {
+  const liveRows: AssessmentRow[] = records(assignments.data).map((a) => ({
+    learner: text(at(a, "assignee.crmId") ?? at(a, "assignee.name") ?? a.id),
+    course: text(at(a, "course.title") ?? a.courseTitle),
+    score: a.score != null ? `${text(a.score)}%` : EMPTY,
+    practical: humanize(text(a.practicalStatus ?? "Pending", "")),
+    attempt: count(a.attemptsCount ?? a.attempts),
+    status: humanize(text(a.status, "")),
+  }));
+
+  const rows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.learner, r.course, r.status].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
     return matchesQ && matchesStatus;
@@ -49,7 +64,6 @@ export default function SA058Assessments() {
     const order = ["All", "Certified", "Review", "Retest", "Passed"];
     const next = order[(order.indexOf(statusFilter) + 1) % order.length];
     setStatusFilter(next);
-    notice.show(`Filter: ${next} assessments (demo).`);
   };
 
   return (
@@ -57,12 +71,12 @@ export default function SA058Assessments() {
       <Sa51Header code="SA-058" title="Assessment & Certification" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="42" label="Attempts" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="30" label="Passed" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="08" label="Retest" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="04" label="Review pending" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="28" label="Certificates" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="04" label="Practical due" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(liveRows.length)} label="Attempts" sub="Live register" />
+        <KpiTile tone="green" icon={Bell} value={count(liveRows.filter((r) => /passed|certified|completed/i.test(r.status)).length)} label="Passed" sub="Live register" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(liveRows.filter((r) => /retest|failed/i.test(r.status)).length)} label="Retest" sub="Live register" />
+        <KpiTile tone="purple" icon={Users} value={count(liveRows.filter((r) => /review|pending/i.test(r.status)).length)} label="Review pending" sub="Live register" />
+        <KpiTile tone="sky" icon={Layers} value={count(liveRows.filter((r) => /certified/i.test(r.status)).length)} label="Certificates" sub="Issued" />
+        <KpiTile tone="green" icon={Radio} value={count(liveRows.filter((r) => /pending/i.test(r.practical)).length)} label="Practical due" sub="Live register" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />

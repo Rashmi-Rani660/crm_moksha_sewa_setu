@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { qs, useCrmQuery, useDebounced } from "@/lib/api/useCrmQuery";
+import { count, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -35,22 +39,30 @@ const searchRows: SearchRow[] = [
 
 export default function SA053AiSmartSearch() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
   const [tab, setTab] = useState<Tab>("All results");
-  const [query, setQuery] = useState("Cremation clearance");
+  const [query, setQuery] = useState("");
   const [chip, setChip] = useState<Chip>("All results");
+  const debounced = useDebounced(query.trim());
+  const searchRes = useCrmQuery<CrmRecord[]>(can("ai_automation.view") && debounced.length >= 2 ? `/ai/search${qs({ q: debounced })}` : null);
 
-  const filtered = searchRows.filter((r) => {
-    const q = query.trim().toLowerCase();
+  const liveRows: SearchRow[] = records(searchRes.data).map((r) => ({
+    result: text(r.reference ?? r.title ?? r.name ?? r.id),
+    type: humanize(text(r.entityType ?? r.type, "")),
+    source: text(r.source ?? r.module),
+    scope: humanize(text(r.status ?? r.scope ?? "Authorised", "")),
+  }));
+
+  const filtered = liveRows.filter((r) => {
     const matchChip =
       chip === "All results" ||
-      (chip === "Cases" && r.type === "Case") ||
-      (chip === "SOPs" && r.type === "Knowledge") ||
-      (chip === "Tasks" && r.type === "Task") ||
-      (chip === "Documents" && r.type === "How-to") ||
-      (chip === "Requests" && r.type === "Partner") ||
+      (chip === "Cases" && /case/i.test(r.type)) ||
+      (chip === "SOPs" && /knowledge|sop/i.test(r.type)) ||
+      (chip === "Tasks" && /task/i.test(r.type)) ||
+      (chip === "Documents" && /doc/i.test(r.type)) ||
+      (chip === "Requests" && /request/i.test(r.type)) ||
       chip === "Voice search";
-    if (!q || q === "cremation clearance") return matchChip;
-    return matchChip && [r.result, r.type, r.source, r.scope].some((f) => f.toLowerCase().includes(q));
+    return matchChip;
   });
 
   return (
@@ -58,12 +70,12 @@ export default function SA053AiSmartSearch() {
       <Sa51Header code="SA-053" title="AI Universal Smart Search" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="Scoped" label="Records" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="Verified" label="Knowledge" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="SOPs" label="How-to" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="04" label="Recent searches" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="Read only" label="AI mode" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="Role based" label="Access" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value="Scoped" label="Records" sub="Live search" />
+        <KpiTile tone="green" icon={Bell} value="Verified" label="Knowledge" sub="Live search" />
+        <KpiTile tone="orange" icon={CircleCheck} value="SOPs" label="How-to" sub="Live search" />
+        <KpiTile tone="purple" icon={Users} value={count(liveRows.length)} label="Results" sub="Matched" />
+        <KpiTile tone="sky" icon={Layers} value="Read only" label="AI mode" sub="Policy" />
+        <KpiTile tone="green" icon={Radio} value="Role based" label="Access" sub="Enforced" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />

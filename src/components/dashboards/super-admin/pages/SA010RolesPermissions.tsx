@@ -48,7 +48,7 @@ type ActionKey = (typeof ACTIONS)[number];
 type PermRow = { module: string } & Record<ActionKey, Cell>;
 
 type Grant = { module: string; action: string; scope: string; requiresApproval: boolean };
-type RoleRow = { id: string; name: string; slug: string; accessLevel: AccessLevel; grants: Grant[]; updatedAt: string; userCount: number };
+type RoleRow = { id: string; name: string; slug: string; accessLevel: AccessLevel; grants: Grant[]; updatedAt: string; userCount: number; version?: number };
 type Catalogue = { modules: { key: string; group: string; actions: { action: string }[] }[] };
 type UserSummary = { total: number; activeByAccessLevel: Record<AccessLevel, number> };
 type AuditRow = { id: string; at: string; summary: string };
@@ -206,7 +206,27 @@ export default function SA010RolesPermissions() {
                 </TableWrap>
 
                 <div className="flex flex-wrap gap-[8px]">
-                  <PrimaryButton disabled onClick={() => notice.show(role?.slug === "super_admin" ? "The Super Admin profile is locked." : "Profile changes are made by a Super Admin and recorded in the change history; holders are signed out when their access changes.")}>
+                  <PrimaryButton
+                    disabled={!role || role.slug === "super_admin" || mutation.busy}
+                    onClick={async () => {
+                      if (!role || mutation.busy) return;
+                      if (role.slug === "super_admin") {
+                        notice.show("The Super Admin profile is locked.");
+                        return;
+                      }
+                      const reasonText = window.prompt(`Submit ${role.name} change request — reason (min 5 characters):`)?.trim();
+                      if (!reasonText) return;
+                      if (reasonText.length < 5) {
+                        notice.show("Enter a reason of at least 5 characters.");
+                        return;
+                      }
+                      await mutation.run(
+                        `/roles/${role.id}/change-requests`,
+                        { body: { version: role.version ?? 0, grants: role.grants, reason: reasonText } },
+                        "Role change request submitted for Super Admin approval.",
+                      );
+                    }}
+                  >
                     Submit changes for approval
                   </PrimaryButton>
                   <PrimaryButton outline disabled={!role || mutation.busy} onClick={async () => { if (!role) return; const result = await mutation.run("/roles/preview", { body: { accessLevel: role.accessLevel,grants: role.grants } }); if (result) setTab("Effective Access"); }}>

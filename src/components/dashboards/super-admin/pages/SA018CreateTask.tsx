@@ -51,11 +51,44 @@ export default function SA018CreateTask() {
   const live = useOperations("tasks", notice.show);
   const cases = useCrmQuery<CrmRecord[]>(live.can("cases.view") ? "/cases?limit=100&active=true" : null);
   const departments = useCrmQuery<CrmRecord[]>(live.can("departments.view") ? "/departments?limit=100&status=ACTIVE" : null);
+  const conflicts = useCrmQuery<CrmRecord[]>(live.can("tasks.assign") ? "/tasks/conflicts?maxOpen=5&overlapMinutes=60" : null);
   const typeOpts = live.master("TASK_TYPE").map(row => text(row.code));
   const caseOpts = ["Internal work item", ...records(cases.data).map(row => text(row.caseNo))];
   const deptOpts = records(departments.data).map(row => text(row.name));
   const assigneeOpts = live.people.map(row => text(row.name));
   const router = useRouter();
+  const saveDraft = async () => {
+    if (live.mutation.busy || !live.can("tasks.create")) return;
+    const assignee = live.people.find(row => row.name === f.assignee);
+    const linked = records(cases.data).find(row => row.caseNo === f.linked);
+    const recurrence = f.recurrence === "Daily" ? "DAILY" : f.recurrence === "Weekly" ? "WEEKLY" : "NONE";
+    await live.mutation.run(
+      "/drafts",
+      {
+        body: {
+          kind: "TASK",
+          title: f.title.trim() || "Task draft",
+          payload: {
+            title: f.title,
+            description: f.instructions,
+            typeCode: f.type,
+            ...(assignee ? { assigneeId: assignee.id } : {}),
+            priority: f.priority.toUpperCase(),
+            ...(live.due(f.due) ? { dueAt: live.due(f.due) } : {}),
+            location: f.location,
+            requireAcceptance: f.acceptance,
+            recurrence,
+            ...(linked ? { caseId: linked.id } : {}),
+          },
+        },
+      },
+      "Task draft saved.",
+    );
+  };
+  const selectedPerson = live.people.find(row => row.name === f.assignee);
+  const personConflict = selectedPerson
+    ? records(conflicts.data).find(c => text(c.userId ?? c.assigneeId) === text(selectedPerson.id))
+    : undefined;
   const [tab, setTab] = useState<string>(tabs[0]);
   const [f, setF] = useState(initial);
   const [files, setFiles] = useState<File[]>([]);
@@ -123,7 +156,7 @@ export default function SA018CreateTask() {
             </div>
             <Buttons className="!mt-[8px]">
               <Btn primary disabled={live.mutation.busy || !live.can("tasks.create")} onClick={assign}>Review & assign</Btn>
-              <Btn disabled onClick={() => notice.show(EMPTY)}>Save draft</Btn>
+              <Btn disabled={live.mutation.busy || !live.can("tasks.create")} onClick={saveDraft}>Save draft</Btn>
               <Btn href={saRoutes.tasks}>Cancel</Btn>
             </Buttons>
             <div className={`mt-[6px] flex items-center justify-between border-b border-[#e1e7f0] pb-[3px] text-[15.3px] ${ink}`}>
@@ -147,7 +180,7 @@ export default function SA018CreateTask() {
                 ["Assignee availability", <Pill key="b" tone="green">{EMPTY}</Pill>],
                 ["Case access", <Pill key="c" tone="green">{EMPTY}</Pill>],
                 ["Legal gate", <Pill key="d" tone="green">{EMPTY}</Pill>],
-                ["Conflict / workload", "Review required"],
+                ["Conflict / workload", personConflict ? text(personConflict.reason ?? personConflict.type ?? personConflict.status) : selectedPerson ? "No conflict" : "Select assignee"],
               ]}
             />
           </Panel>

@@ -217,19 +217,22 @@ export function Sa51Pill({ children, onClick }: { children: string; onClick?: ()
 export function Sa51Btn({
   children,
   primary = false,
+  disabled = false,
   onClick,
   className = "",
 }: {
   children: ReactNode;
   primary?: boolean;
+  disabled?: boolean;
   onClick?: () => void;
   className?: string;
 }) {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-[28px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] px-[11px] pt-px text-[15px] font-normal transition-colors ${primary
+      className={`inline-flex h-[28px] shrink-0 items-center justify-center whitespace-nowrap rounded-[6px] px-[11px] pt-px text-[15px] font-normal transition-colors disabled:opacity-50 ${primary
         ? "bg-[linear-gradient(90deg,#086eed_0%,#093cdd_100%)] text-white shadow-[0_1px_3px_rgba(9,60,221,0.3)] hover:brightness-110"
         : "border border-[#a9bddf] bg-white text-[#1e43a8] hover:bg-[#f1f5fd]"
         } ${className}`}

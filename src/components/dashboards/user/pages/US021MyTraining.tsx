@@ -7,6 +7,11 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, records, text, type CrmRecord } from "@/lib/crm/data";
+import { shortDate } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -57,39 +62,67 @@ const initialMessages: PracticeMessage[] = [
 
 export default function US021MyTraining() {
   const { show, node } = useUserNotice();
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const myTraining = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/me" : null);
+  const trainers = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/virtual-trainers/available" : null);
+  const practices = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/virtual-trainers/practice" : null);
   const [tab, setTab] = useState<Tab>("My courses");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All records");
-  const [messages, setMessages] = useState<PracticeMessage[]>(initialMessages);
+  const [messages, setMessages] = useState<PracticeMessage[]>([]);
+  const [session, setSession] = useState<{ id: string; version: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [lang, setLang] = useState<"Hindi / English" | "English only">("Hindi / English");
 
+  const liveCourses: CourseRow[] = records(myTraining.data).map((a) => {
+    const pct = Number(a.progressPercent ?? (text(a.status) === "COMPLETED" ? 100 : 0));
+    const st: CourseRow["status"] = pct >= 100 ? "Completed" : pct > 0 ? "In progress" : "Not started";
+    return {
+      id: text(a.id),
+      title: text(at(a, "course.title") ?? a.title),
+      due: st === "Completed" ? "Completed" : shortDate(text(a.dueAt, "")),
+      progress: pct,
+      status: st,
+      action: st === "Completed" ? "Review" : st === "In progress" ? "Resume" : "Start",
+      primary: st === "In progress",
+    };
+  });
+
   const q = query.trim().toLowerCase();
-  const filtered = courses.filter((c) => {
+  const filtered = liveCourses.filter((c) => {
     const matchQ = !q || c.title.toLowerCase().includes(q);
     const matchF = filter === "All records" || c.status === filter;
     const matchTab = tab === "Learning history" ? c.status === "Completed" : true;
     return matchQ && matchF && matchTab;
   });
 
-  const sendReply = () => {
-    const text = draft.trim();
-    if (!text) {
-      show("Type a practice response first (demo).");
-      return;
+  const sendReply = async () => {
+    const txt = draft.trim();
+    if (!txt || mutation.busy || !can("training.view")) return;
+    let activeSession = session;
+    if (!activeSession) {
+      const existing = records(practices.data).find((p) => text(p.status) === "ACTIVE");
+      if (existing) {
+        activeSession = { id: text(existing.id), version: Number(existing.version ?? 0) };
+      } else {
+        const trainer = records(trainers.data)[0];
+        if (!trainer) { show("No virtual trainer available yet."); return; }
+        const created = await mutation.run<CrmRecord>("/training/virtual-trainers/practice", { body: { trainerId: trainer.id, scenarioCode: text(at(trainer, "scenarios.0.code") ?? "DEFAULT"), language: lang.startsWith("English") ? "en" : "hi" } });
+        if (!created) return;
+        activeSession = { id: text(created.id), version: Number(created.version ?? 0) };
+      }
+      setSession(activeSession);
     }
+    const turn = await mutation.run<{ reply?: string; trainerReply?: string; version?: number }>(`/training/virtual-trainers/practice/${activeSession.id}/turns`, { body: { version: activeSession.version, text: txt } });
+    if (!turn) return;
+    setSession({ id: activeSession.id, version: Number(turn.version ?? activeSession.version + 1) });
     setMessages((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, sender: "user", tone: "slate", text },
-      {
-        id: `t-${Date.now() + 1}`,
-        sender: "trainer",
-        tone: "green",
-        text: "Trainer: Recorded in training sandbox. Remember to cite SOP-004 before confirming dispatch.",
-      },
+      { id: `u-${Date.now()}`, sender: "user", tone: "slate", text: txt },
+      ...(turn.reply || turn.trainerReply ? [{ id: `t-${Date.now() + 1}`, sender: "trainer" as const, tone: "green" as const, text: turn.reply ?? turn.trainerReply ?? "" }] : []),
     ]);
     setDraft("");
-    show("Practice response evaluated against approved SOPs (demo).");
   };
 
   const showCourses = tab === "My courses" || tab === "Learning history";

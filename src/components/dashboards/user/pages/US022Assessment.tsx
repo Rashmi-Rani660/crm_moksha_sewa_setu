@@ -6,6 +6,9 @@
  */
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
 import {
   UserFlowSteps,
   UserFrame,
@@ -92,15 +95,35 @@ const assessments: readonly AssessmentRow[] = [
 
 export default function US022Assessment() {
   const { show, node } = useUserNotice();
+  const { can } = useCrmAccess();
+  const myTraining = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/me" : null);
   const [tab, setTab] = useState<Tab>("My assessments");
-  const [selectedId, setSelectedId] = useState("a1");
+  const [selectedId, setSelectedId] = useState("");
+
+  const liveAssessments: AssessmentRow[] = records(myTraining.data).map((a) => {
+    const passed = text(a.status) === "COMPLETED";
+    const status: AssessmentRow["status"] = passed ? "Passed" : "Ready";
+    return {
+      id: text(a.id),
+      name: text(at(a, "course.title") ?? a.title),
+      attempt: String(a.attemptsCount ?? (passed ? 1 : 0)),
+      status,
+      tone: passed ? "green" : "amber",
+      action: passed ? "View result" : "Start assessment",
+      primary: !passed,
+      format: "MCQ + scenario",
+      passing: "Approved course policy",
+      duration: a.durationMinutes ? `${text(a.durationMinutes)} min` : EMPTY,
+      practical: passed ? "Signed off" : "Required where applicable",
+    };
+  });
 
   const visibleRows =
     tab === "Results" || tab === "Certificates"
-      ? assessments.filter((a) => a.status === "Passed")
-      : assessments;
+      ? liveAssessments.filter((a) => a.status === "Passed")
+      : liveAssessments;
 
-  const selected = assessments.find((a) => a.id === selectedId) ?? assessments[0];
+  const selected = liveAssessments.find((a) => a.id === selectedId) ?? liveAssessments[0] ?? { id: "", name: EMPTY, attempt: EMPTY, status: "Ready" as const, tone: "amber" as const, action: "Start assessment" as const, format: EMPTY, passing: EMPTY, duration: EMPTY, practical: EMPTY };
   const showQueue = tab === "My assessments" || tab === "Results";
   const showCert = tab === "My assessments" || tab === "Certificates";
 
@@ -110,11 +133,11 @@ export default function US022Assessment() {
 
       <UserKpiRow
         items={[
-          { value: "02", label: "Assessments due", tone: "blue" },
-          { value: "01", label: "Ready to start", tone: "green" },
-          { value: "01", label: "Prerequisite pending", tone: "orange" },
-          { value: "02", label: "Passed", tone: "green" },
-          { value: "01", label: "Certificate valid", tone: "blue" },
+          { value: String(liveAssessments.filter((a) => a.status !== "Passed").length).padStart(2, "0"), label: "Assessments due", tone: "blue" },
+          { value: String(liveAssessments.filter((a) => a.status === "Ready").length).padStart(2, "0"), label: "Ready to start", tone: "green" },
+          { value: "00", label: "Prerequisite pending", tone: "orange" },
+          { value: String(liveAssessments.filter((a) => a.status === "Passed").length).padStart(2, "0"), label: "Passed", tone: "green" },
+          { value: String(liveAssessments.filter((a) => a.status === "Passed").length).padStart(2, "0"), label: "Certificate valid", tone: "blue" },
           { value: "00", label: "Expired", tone: "orange" },
         ]}
       />

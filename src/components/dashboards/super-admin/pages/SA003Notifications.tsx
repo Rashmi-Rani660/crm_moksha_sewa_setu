@@ -138,6 +138,7 @@ export default function SA003Notifications() {
   const summary = useCrmQuery<QueueSummary>("/notifications/queue/summary");
   const centres = useCrmQuery<Centre[]>(`/geography/centres${qs({ status: "ACTIVE", limit: 50 })}`);
   const broadcasts = useCrmQuery<Broadcast[]>(`/notifications/broadcasts${qs({ limit: 5 })}`);
+  const prefs = useCrmQuery<{ version?: number; mutedCategories?: string[]; emailDigest?: boolean; quietHours?: { start?: string; end?: string } }>("/notifications/preferences");
 
   const rows = queue.data ?? [];
   const empty = rows.length === 0;
@@ -343,11 +344,24 @@ export default function SA003Notifications() {
 
         <Panel title="Alert preferences" bodyClassName="flex flex-col gap-[6px] pt-[4px]">
           <PanelRow label="Emergency / security" value={<span>Mandatory • <b className="text-[#1c6b1f]">locked</b></span>} />
-          <PanelRow label="Case & task updates" value="Enabled" />
-          <PanelRow label="Critical alerts" value="Acknowledgement required" />
-          <PanelRow label="Escalation" value="Based on SLA" />
+          <PanelRow label="Case & task updates" value={prefs.data?.mutedCategories?.includes("TASK") ? "Muted" : "Enabled"} />
+          <PanelRow label="Email digest" value={prefs.data?.emailDigest ? "Enabled" : "Off"} />
+          <PanelRow label="Muted categories" value={prefs.data?.mutedCategories?.length ? prefs.data.mutedCategories.join(", ") : "None"} />
           <div className="mt-auto pt-[4px]">
-            <PrimaryButton onClick={() => notice.show("Escalation timings are configured in SLA & Escalation (SA-020).")}>
+            <PrimaryButton
+              disabled={mutation.busy}
+              onClick={async () => {
+                const current = prefs.data;
+                if (!current) { notice.show("Preferences are still loading."); return; }
+                const nextDigest = !current.emailDigest;
+                await mutation.run(
+                  "/notifications/preferences",
+                  { method: "PUT", body: { version: current.version ?? 0, mutedCategories: current.mutedCategories ?? [], emailDigest: nextDigest, ...(current.quietHours ? { quietHours: current.quietHours } : {}) } },
+                  `Email digest ${nextDigest ? "enabled" : "disabled"}.`,
+                );
+                prefs.reload();
+              }}
+            >
               Configure rules
             </PrimaryButton>
           </div>

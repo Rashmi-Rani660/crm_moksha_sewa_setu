@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { qs, useCrmQuery, useDebounced } from "@/lib/api/useCrmQuery";
+import { records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -28,11 +32,20 @@ const filters = ["All results", "Cases", "Tasks", "SOPs", "Documents"] as const;
 export default function US018AiSmartSearch() {
   const router = useRouter();
   const { show, node } = useUserNotice();
-  const [query, setQuery] = useState("Cremation clearance");
+  const { can } = useCrmAccess();
+  const [query, setQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("All results");
   const [prompt, setPrompt] = useState("");
+  const debounced = useDebounced(query.trim());
+  const searchRes = useCrmQuery<CrmRecord[]>(can("ai_automation.view") && debounced.length >= 2 ? `/ai/search${qs({ q: debounced })}` : null);
 
-  const filtered = results.filter((r) => activeFilter === "All results" || r.type === activeFilter);
+  const liveResults = records(searchRes.data).map((r) => ({
+    result: text(r.title ?? r.reference ?? r.name ?? r.id),
+    source: text(r.source ?? r.module),
+    type: humanize(text(r.entityType ?? r.type, "")),
+    action: "Open",
+  }));
+  const filtered = liveResults.filter((r) => activeFilter === "All results" || r.type.toLowerCase().includes(activeFilter.toLowerCase().replace(/s$/, "")));
 
   return (
     <UserFrame active="ai-work-assistant">

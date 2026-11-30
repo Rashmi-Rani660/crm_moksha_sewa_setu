@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -28,27 +32,46 @@ const queueRows = [
 export default function US013CommunicationHub() {
   const router = useRouter();
   const { show, node } = useUserNotice();
+  const { can } = useCrmAccess();
+  const convs = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/conversations?mine=true&limit=100" : null);
+  const summary = useCrmQuery<CrmRecord>(can("communication.view") ? "/comms/summary" : null);
   const [q, setQ] = useState("");
   const [channel, setChannel] = useState("All channels");
 
   const query = q.trim().toLowerCase();
-  const rows = queueRows.filter((r) => {
+  const liveRows = records(convs.data).map((c) => {
+    const ch = humanize(text(c.channel, ""));
+    const st = humanize(text(c.status, ""));
+    const href = /email/i.test(ch) ? userRoutes.officialEmail : /whatsapp/i.test(ch) ? userRoutes.whatsappDesk : /call/i.test(ch) ? userRoutes.callingFollowups : userRoutes.communicationHub;
+    return {
+      channel: ch,
+      subject: text(c.subject ?? c.lastMessage ?? c.conversationNo),
+      age: shortDateTime(text(c.lastMessageAt ?? c.updatedAt ?? c.createdAt, "")),
+      status: st,
+      tone: (/urgent|escalated/i.test(st) ? "red" : /open|pending/i.test(st) ? "amber" : "blue") as "red" | "amber" | "blue",
+      action: "Open",
+      primary: /urgent|open/i.test(st),
+      href,
+    };
+  });
+  const rows = liveRows.filter((r) => {
     const matchQ = !query || r.subject.toLowerCase().includes(query) || r.channel.toLowerCase().includes(query);
-    const matchC = channel === "All channels" || r.channel === channel;
+    const matchC = channel === "All channels" || r.channel.toLowerCase().includes(channel.toLowerCase());
     return matchQ && matchC;
   });
+  const s = summary.data;
 
   return (
     <UserFrame active="communication-hub">
       <UserHeader code="US-013" title="Communication & Collaboration Hub" />
       <UserKpiRow
         items={[
-          { value: "06", label: "Pending replies", tone: "orange" },
-          { value: "02", label: "Pending emails", tone: "blue" },
-          { value: "04", label: "WhatsApp replies", tone: "green" },
-          { value: "03", label: "Callbacks", tone: "orange" },
-          { value: "01", label: "Urgent message", tone: "red", valueRed: true },
-          { value: "02", label: "Team updates", tone: "blue" },
+          { value: count(s?.pendingReplies ?? s?.openConversations ?? liveRows.length), label: "Pending replies", tone: "orange" },
+          { value: count(s?.pendingEmails), label: "Pending emails", tone: "blue" },
+          { value: count(s?.whatsappReplies), label: "WhatsApp replies", tone: "green" },
+          { value: count(s?.callbacksDue), label: "Callbacks", tone: "orange" },
+          { value: count(s?.urgentMessages), label: "Urgent message", tone: "red", valueRed: true },
+          { value: count(s?.teamUpdates ?? 0) || EMPTY, label: "Team updates", tone: "blue" },
         ]}
       />
 

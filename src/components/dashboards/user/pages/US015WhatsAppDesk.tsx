@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { shortDateTime } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -24,24 +29,42 @@ const chats = [
 
 export default function US015WhatsAppDesk() {
   const { show, node } = useUserNotice();
-  const [selectedId, setSelectedId] = useState("WA-001");
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const convs = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/conversations?channel=WHATSAPP&limit=100" : null);
+  const [selectedId, setSelectedId] = useState("");
   const [q, setQ] = useState("");
   const [reply, setReply] = useState("");
 
-  const activeChat = chats.find((c) => c.id === selectedId) ?? chats[0];
-  const filtered = chats.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.toLowerCase()) || c.meta.toLowerCase().includes(q.toLowerCase()));
+  const liveChats = records(convs.data).map((c) => ({
+    id: text(c.id),
+    version: Number(c.version ?? 0),
+    name: `${text(c.conversationNo ?? c.id)} · ${text(c.contactName ?? c.senderMasked ?? "Contact")}`,
+    meta: `${text(c.status)} · ${shortDateTime(text(c.lastMessageAt ?? c.createdAt, ""))}`,
+    contact: text(c.senderMasked ?? c.contactName),
+    msg: text(c.lastMessage ?? c.summary),
+  }));
+  const filtered = liveChats.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.toLowerCase()) || c.meta.toLowerCase().includes(q.toLowerCase()));
+  const activeChat = filtered.find((c) => c.id === selectedId) ?? filtered[0] ?? { id: "", version: 0, name: EMPTY, meta: EMPTY, contact: EMPTY, msg: EMPTY };
+
+  async function sendWhatsAppReply() {
+    if (!activeChat.id || !reply.trim() || !can("communication.create") || mutation.busy) return;
+    await mutation.run(`/comms/conversations/${activeChat.id}/reply`, { body: { version: activeChat.version, message: reply.trim() } }, "Reply sent.");
+    setReply("");
+    convs.reload();
+  }
 
   return (
     <UserFrame active="communication-hub">
       <UserHeader code="US-015" title="WhatsApp Business Desk" />
       <UserKpiRow
         items={[
-          { value: "04", label: "Pending replies", tone: "orange" },
-          { value: "03", label: "Assigned chats", tone: "blue" },
-          { value: "01", label: "Urgent", tone: "red", valueRed: true },
-          { value: "02", label: "Human handling", tone: "green" },
-          { value: "Delayed", label: "Sync status", tone: "orange" },
-          { value: "01", label: "Failed send", tone: "red", valueRed: true },
+          { value: count(liveChats.length), label: "Pending replies", tone: "orange" },
+          { value: count(liveChats.length), label: "Assigned chats", tone: "blue" },
+          { value: EMPTY, label: "Urgent", tone: "red", valueRed: true },
+          { value: count(liveChats.length), label: "Human handling", tone: "green" },
+          { value: EMPTY, label: "Sync status", tone: "orange" },
+          { value: EMPTY, label: "Failed send", tone: "red", valueRed: true },
         ]}
       />
 
@@ -129,11 +152,11 @@ export default function US015WhatsAppDesk() {
               className={`${userTextareaCls} mt-[8px] h-[54px] resize-none`}
             />
             <div className="mt-[8px] flex flex-wrap gap-[6px]">
-              <button type="button" disabled className={userPrimaryBtn}>Send reply</button>
+              <button type="button" disabled={!activeChat.id || !can("communication.create") || mutation.busy} onClick={sendWhatsAppReply} className={userPrimaryBtn}>Send reply</button>
               <button type="button" onClick={() => show("Approved WhatsApp templates opened.")} className={userOutlineBtn}>Use template</button>
               <button type="button" onClick={() => show("Media attachment selector opened.")} className={userOutlineBtn}>Media</button>
               <button type="button" onClick={() => show("Linked to case.")} className={userOutlineBtn}>Link case</button>
-              <button type="button" onClick={() => show("Internal note saved.")} className={userOutlineBtn}>Internal note</button>
+              <button type="button" disabled={!activeChat.id || !can("communication.create") || mutation.busy} onClick={async () => { const note = window.prompt("Internal note:")?.trim(); if (note) await mutation.run(`/comms/conversations/${activeChat.id}/notes`, { body: { version: activeChat.version, note } }, "Internal note saved."); }} className={userOutlineBtn}>Internal note</button>
             </div>
           </UserPanel>
         </div>

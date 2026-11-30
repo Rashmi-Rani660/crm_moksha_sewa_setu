@@ -4,6 +4,11 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -35,22 +40,36 @@ const courseRows: CourseRow[] = [
 
 export default function SA055CourseManagement() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(notice.show);
+  const coursesQuery = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/courses?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Course library");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
-  const [selected, setSelected] = useState<CourseRow>(courseRows[0]);
+  const [selectedId, setSelectedId] = useState<string>("");
 
-  const rows = courseRows.filter((r) => {
+  const liveRows: CourseRow[] = records(coursesQuery.data).map((c) => ({
+    id: text(c.courseNo ?? c.id),
+    title: text(c.title),
+    audience: text(c.audience ?? "All CRM users"),
+    version: `v${text(c.version ?? 1)}`,
+    duration: c.durationMinutes ? `${text(c.durationMinutes)} min` : EMPTY,
+    status: humanize(text(c.status, "")),
+    prereq: text(c.prerequisite ?? "None"),
+    assessment: text(c.passScore ? `${text(c.passScore)}%` : "Required"),
+  }));
+
+  const rows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.id, r.title, r.audience, r.status].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
     return matchesQ && matchesStatus;
   });
+  const selected = rows.find((r) => r.id === selectedId) ?? rows[0] ?? { id: EMPTY, title: EMPTY, audience: EMPTY, version: EMPTY, duration: EMPTY, status: EMPTY, prereq: EMPTY, assessment: EMPTY };
 
   const cycleFilter = () => {
     const order = ["All", "Published", "Review", "Draft"];
     const next = order[(order.indexOf(statusFilter) + 1) % order.length];
     setStatusFilter(next);
-    notice.show(`Filter: ${next} courses (demo).`);
   };
 
   return (
@@ -58,12 +77,12 @@ export default function SA055CourseManagement() {
       <Sa51Header code="SA-055" title="Course & Training Module Management" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="24" label="Courses" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="16" label="Published" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="05" label="Draft" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="03" label="Review due" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="02" label="Languages" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="Tracked" label="Versions" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(liveRows.length)} label="Courses" sub="Live library" />
+        <KpiTile tone="green" icon={Bell} value={count(liveRows.filter((r) => /published/i.test(r.status)).length)} label="Published" sub="Live library" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(liveRows.filter((r) => /draft/i.test(r.status)).length)} label="Draft" sub="Live library" />
+        <KpiTile tone="purple" icon={Users} value={count(liveRows.filter((r) => /review|pending/i.test(r.status)).length)} label="Review due" sub="Live library" />
+        <KpiTile tone="sky" icon={Layers} value="02" label="Languages" sub="Hindi / English" />
+        <KpiTile tone="green" icon={Radio} value="Tracked" label="Versions" sub="Server-versioned" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -91,7 +110,7 @@ export default function SA055CourseManagement() {
                     {rows.map((r) => (
                       <tr
                         key={r.id}
-                        onClick={() => setSelected(r)}
+                        onClick={() => setSelectedId(r.id)}
                         className={`cursor-pointer last:[&>td]:border-b-0 ${selected.id === r.id ? "bg-[#eef4ff]" : "even:bg-[#f8fafd] hover:bg-[#f2f6ff]"}`}
                       >
                         <td className={sa51TableCell}>{r.id}</td>

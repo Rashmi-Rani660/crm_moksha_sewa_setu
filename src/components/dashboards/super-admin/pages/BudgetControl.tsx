@@ -1,6 +1,8 @@
 "use client";
 
 import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import { useNotice } from "@/components/dashboards/super-admin/kit";
+import { useFinanceScreen } from "@/lib/crm/useFinanceScreen";
 
 /** SA-043 — Financial Approvals & Budget Control (demo data). */
 const spec: ScreenSpec = {
@@ -62,5 +64,7 @@ const spec: ScreenSpec = {
 };
 
 export default function BudgetControl() {
-  return <RegisterScreen spec={spec} />;
+  const notice = useNotice();
+  const { wired, selectedIndex, setSelectedIndex, onAction } = useFinanceScreen(spec, notice.show);
+  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
 }

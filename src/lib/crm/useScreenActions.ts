@@ -63,6 +63,7 @@ export function useScreenActions(data: Data, show: (message: string) => void) {
     if (/^(Request material|Request purchase)$/.test(label)) return "inventory.create";
     if (/^(Stock adjustment|Stock audit)$/.test(label)) return "inventory.edit";
     if (label === "Review verification") return "volunteers.edit";
+    if (label === "Return for changes" && resourceModule === "approvals") return "approvals.approve";
     if (/^(Approve within limit|Reject)$/.test(label) && resourceModule === "approvals") return "approvals.approve";
     if (label === "Acknowledge") return resourceModule === "notifications" ? "inbox" : "sla.view";
     if (/^(Add work item|Schedule meeting|Set reminder)$/.test(label)) return "planner.create";
@@ -243,10 +244,11 @@ export function useScreenActions(data: Data, show: (message: string) => void) {
         }
         return;
       }
-      if (resourceModule === "approvals" && /^(Approve within limit|Reject|Return)$/.test(label)) {
+      if (resourceModule === "approvals" && /^(Approve within limit|Reject|Return|Return for changes)$/.test(label)) {
         if (!data.detail?.canDecide || !id) return;
         const note = get("Decision reason") || reason(); if (!note || note.length < 5) return;
-        await data.mutation.run(`/approvals/${id}/decision`, { body: { decision: label === "Approve within limit" ? "APPROVE" : "REJECT", reason: note } }, "Decision saved."); return;
+        const decision = label === "Approve within limit" ? "APPROVE" : label.startsWith("Return") ? "RETURN" : "REJECT";
+        await data.mutation.run(`/approvals/${id}/decision`, { body: { decision, reason: note } }, "Decision saved."); return;
       }
       if (/^(Add work item|Schedule meeting|Set reminder)$/.test(label)) {
         const title = required(["Title", "Work item", "Meeting title"], "Planner title:");

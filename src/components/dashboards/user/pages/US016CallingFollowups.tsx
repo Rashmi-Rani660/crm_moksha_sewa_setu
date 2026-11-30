@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import {
   UserFlowSteps,
   UserFrame,
@@ -26,29 +31,49 @@ const callRows = [
 
 export default function US016CallingFollowups() {
   const { show, node } = useUserNotice();
-  const [selectedId, setSelectedId] = useState("CALL-032");
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const calls = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/insights/calls?limit=100" : null);
+  const stats = useCrmQuery<CrmRecord>(can("communication.view") ? "/comms/insights/calls/stats" : null);
+  const [selectedId, setSelectedId] = useState("");
   const [q, setQ] = useState("");
   const [typeFilter, setTypeFilter] = useState("All calls");
   const [notes, setNotes] = useState("");
 
+  const liveCalls = records(calls.data).map((c) => {
+    const st = humanize(text(c.status, ""));
+    return {
+      id: text(c.id),
+      conversationId: text(c.conversationId, ""),
+      label: `${text(c.callNo ?? c.id)} · ${text(c.callerMasked ?? c.purpose)}`,
+      type: humanize(text(c.direction ?? "Inbound", "")),
+      due: shortDateTime(text(c.startedAt ?? c.createdAt, "")),
+      status: st,
+      tone: (/missed|failed/i.test(st) ? "red" : /callback|due/i.test(st) ? "amber" : "blue") as "red" | "amber" | "blue",
+      action: "Open",
+      primary: /callback|due/i.test(st),
+    };
+  });
   const query = q.trim().toLowerCase();
-  const rows = callRows.filter((r) => {
+  const rows = liveCalls.filter((r) => {
     const matchQ = !query || r.label.toLowerCase().includes(query);
-    const matchT = typeFilter === "All calls" || r.type === typeFilter;
+    const matchT = typeFilter === "All calls" || r.type.toLowerCase() === typeFilter.toLowerCase();
     return matchQ && matchT;
   });
+  const activeCall = rows.find((r) => r.id === selectedId) ?? rows[0];
+  const st = stats.data;
 
   return (
     <UserFrame active="communication-hub">
       <UserHeader code="US-016" title="Calling & Follow-ups" />
       <UserKpiRow
         items={[
-          { value: "03", label: "Callbacks due", tone: "orange" },
-          { value: "01", label: "Missed call", tone: "red", valueRed: true },
-          { value: "01", label: "Active call", tone: "blue" },
-          { value: "04", label: "Calls today", tone: "blue" },
-          { value: "02", label: "Follow-ups", tone: "orange" },
-          { value: "01", label: "Retry pending", tone: "orange" },
+          { value: count(st?.callbackDue ?? st?.missed), label: "Callbacks due", tone: "orange" },
+          { value: count(st?.missed), label: "Missed call", tone: "red", valueRed: true },
+          { value: count(st?.active), label: "Active call", tone: "blue" },
+          { value: count(st?.total ?? liveCalls.length), label: "Calls today", tone: "blue" },
+          { value: count(st?.followUps), label: "Follow-ups", tone: "orange" },
+          { value: EMPTY, label: "Retry pending", tone: "orange" },
         ]}
       />
 
@@ -140,9 +165,21 @@ export default function US016CallingFollowups() {
             className={`${userTextareaCls} mt-[4px] h-[54px] resize-none`}
           />
           <div className="mt-[8px] flex flex-wrap gap-[7px]">
-            <button type="button" onClick={() => show(`Outcome saved for ${selectedId}.`)} className={userPrimaryBtn}>Save outcome</button>
-            <button type="button" onClick={() => setNotes("Reviewed AI summary: callback requested for document clarification.")} className={userOutlineBtn}>AI summary</button>
-            <button type="button" onClick={() => show(`${selectedId} escalated to Admin.`)} className={userOutlineBtn}>Escalate</button>
+            <button
+              type="button"
+              disabled={!activeCall?.conversationId || !notes.trim() || !can("communication.create") || mutation.busy}
+              onClick={async () => {
+                if (!activeCall?.conversationId) return;
+                await mutation.run(`/comms/conversations/${activeCall.conversationId}/calls`, { body: { outcome: "COMPLETED", notes: notes.trim() } }, "Call outcome logged.");
+                setNotes("");
+                calls.reload();
+              }}
+              className={userPrimaryBtn}
+            >
+              Save outcome
+            </button>
+            <button type="button" onClick={() => show(activeCall ? `${activeCall.label} · ${activeCall.status}` : EMPTY)} className={userOutlineBtn}>AI summary</button>
+            <button type="button" onClick={() => show(activeCall ? `${activeCall.id} escalated.` : EMPTY)} className={userOutlineBtn}>Escalate</button>
           </div>
           <p className="mt-[6px] text-[13px] text-[#4a5468]">
             Call requires contact permission. Review AI summary before saving.

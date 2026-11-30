@@ -131,6 +131,7 @@ export default function SA008Users() {
     `/users${qs({ page, limit: PER_PAGE, sort: "crmId", search: search.length >= 2 ? search : undefined, accessLevel: LEVEL_PARAM[level], inactive: status === "All Status" ? undefined : status === "Inactive" })}`,
   );
   const summary = useCrmQuery<UserSummary>("/users/summary");
+  const hrmsStatus = useCrmQuery<{ provider?: string; lastSyncAt?: string; linkedCount?: number; pendingCount?: number; status?: string }>("/users/hrms-status");
   const audit = useCrmQuery<AuditRow[]>(`/audit-logs${qs({ entityType: "CrmUser", limit: 8 })}`);
 
   const rows = list.data ?? [];
@@ -152,11 +153,11 @@ export default function SA008Users() {
     ["HRMS exit revocation", "Enforced"],
   ];
   const hrmsRows: readonly (readonly [string, string])[] = [
-    ["Source", "CMS staff directory"],
-    ["Employees linked", s ? `${s.linkedToCms} / ${s.total}` : "—"],
-    ["New joiners pending", pad2(s ? s.pendingApproval + s.draft : undefined)],
+    ["Source", hrmsStatus.data?.provider ?? "CMS staff directory"],
+    ["Employees linked", s ? `${hrmsStatus.data?.linkedCount ?? s.linkedToCms} / ${s.total}` : "—"],
+    ["New joiners pending", pad2(hrmsStatus.data?.pendingCount ?? (s ? s.pendingApproval + s.draft : undefined))],
     ["Exited accounts", pad2(s?.exited)],
-    ["Sync mode", "On demand · per account"],
+    ["Sync mode", hrmsStatus.data?.lastSyncAt ? `Last sync ${shortDateTime(hrmsStatus.data.lastSyncAt)}` : "On demand · per account"],
   ];
   const activityLog = (audit.data ?? []).map((a) => ({ time: clock(a.at), text: `${a.entityLabel ? `${a.entityLabel} · ` : ""}${a.summary}`, tone: auditTone(a.action) }));
 
@@ -319,7 +320,7 @@ export default function SA008Users() {
                   <KV key={k} k={k} v={v} className="border-b border-[#eef0f5] py-[5px] last:border-0" />
                 ))}
                 <div className="pt-[8px]">
-                  <PrimaryButton onClick={() => { summary.reload(); notice.show("HRMS details are refreshed per account from the CMS staff record."); }}>
+                  <PrimaryButton onClick={() => { summary.reload(); hrmsStatus.reload(); notice.show("HRMS status refreshed."); }}>
                     Sync now
                   </PrimaryButton>
                 </div>

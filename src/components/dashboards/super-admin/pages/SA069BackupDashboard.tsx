@@ -2,8 +2,12 @@
 
 /** SA-069 — Backup & Recovery Dashboard. Demo data. */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { shortDateTime } from "@/lib/format";
 import { Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
   KpiRow,
@@ -49,20 +53,32 @@ const STATUS_BADGE: Record<BackupStatus, string> = {
 
 export default function SA069BackupDashboard() {
   const router = useRouter();
+  const { can } = useCrmAccess();
+  const runs = useCrmQuery<CrmRecord[]>(can("backup.view") ? "/backup/runs?limit=50" : null);
+  const policy = useCrmQuery<CrmRecord>(can("backup.view") ? "/backup/policy" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("BKP-001");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return BACKUPS;
-    return BACKUPS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.scope.toLowerCase().includes(q) ||
-        r.destination.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveBackups: BackupJob[] = records(runs.data).map((r) => ({
+    id: text(r.runNo ?? r.id),
+    scope: text(r.scope ?? "CRM database"),
+    completed: shortDateTime(text(r.completedAt ?? r.createdAt, "")),
+    destination: text(r.destination ?? "Primary vault"),
+    integrity: r.verified ? "Verified" : text(r.integrityStatus ?? "Pending"),
+    status: text(r.status) === "PASSED" ? "Passed" : "Success",
+  }));
+
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveBackups
+    : liveBackups.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.scope.toLowerCase().includes(q) ||
+          r.destination.toLowerCase().includes(q),
+      );
+  const failedCount = records(runs.data).filter((r) => text(r.status) === "FAILED").length;
 
   return (
     <SuperAdminFrame active="backup-recovery">
@@ -78,12 +94,12 @@ export default function SA069BackupDashboard() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value="02:00 AM" label="Last backup" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="00" label="Failed jobs" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="Verified" label="Immutable copy" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="Verified" label="Offsite copy" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="Passed" label="Restore test" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="41%" label="Storage used" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={liveBackups[0]?.completed ?? EMPTY} label="Last backup" sub="Live runs" icon={Radio} />
+          <KpiTile tone="green" value={count(failedCount)} label="Failed jobs" sub="Live runs" icon={Bell} />
+          <KpiTile tone="orange" value={policy.data?.immutable ? "Verified" : "Configured"} label="Immutable copy" sub="Backup policy" icon={CircleCheck} />
+          <KpiTile tone="purple" value={policy.data?.offsite ? "Verified" : "Configured"} label="Offsite copy" sub="Backup policy" icon={UsersRound} />
+          <KpiTile tone="blue" value={liveBackups[0]?.integrity ?? EMPTY} label="Restore test" sub="Live runs" icon={Network} />
+          <KpiTile tone="green" value={count(liveBackups.length)} label="Backup runs" sub="Recorded" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

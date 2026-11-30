@@ -9,6 +9,14 @@ const fleet = source("/fleet/vehicles", "fleet", { summary: "/fleet/summary", ex
 const network = source("/network/partners", "service_network", { summary: "/network/summary" });
 const inventory = source("/inventory/stock", "inventory", { summary: "/inventory/summary", detail: false, extras: ["/inventory/material-requests?limit=100", "/inventory/purchase-requests?limit=100", "/inventory/movements?limit=100"] });
 const planner = source("/workforce/planner", "planner", { summary: null, paginated: false, search: false, detail: false, extras: ["/workforce/handovers?limit=100"] });
+const comms = source("/comms/conversations", "communication", { summary: "/comms/summary", extras: ["/comms/leads?limit=100", "/comms/mailboxes?limit=50"] });
+const finance = source("/finance/expenses", "finance", { summary: "/finance/summary", extras: ["/finance/donations?limit=100", "/finance/budgets?limit=50"] });
+const aiRules = source("/ai/rules", "ai_automation", { summary: "/ai/status", extras: ["/ai/runs?limit=50"] });
+const trainingCourses = source("/training/courses", "training", { summary: "/training/summary", extras: ["/training/assignments?limit=100"] });
+const kb = source("/knowledge-base", "knowledge_base", { summary: null });
+const complaints = source("/complaints", "complaints", { summary: null });
+const dailyReports = source("/reports/daily", "reports", { summary: null, detail: false });
+const reportCatalogue = source("/reports/catalogue", "reports", { summary: null, paginated: false, detail: false });
 const live = source("/live/emergency-queue", "live_operations", { summary: null, paginated: false, search: false, detail: false, rowsKey: "items", extras: ["/live/roster"] });
 const sla = source("/sla/monitor", "sla", { summary: null, paginated: false, search: false, detail: false, rowsKey: "items", extras: ["/sla/rules", "/sla/escalations?limit=100"] });
 const templates = source("/tasks/templates", "workflows", { summary: null, paginated: false, search: false });
@@ -16,7 +24,7 @@ const users = source("/users", "users", { extras: ["/departments?limit=100"] });
 
 export const screenSources: Record<string, ScreenSource> = {
   "AD-001": source("/dashboard", "dashboard", { summary: null, paginated: false, detail: false, search: false }),
-  "AD-002": live, "AD-003": source("/notifications", "notifications", { search: false, detail: false }),
+  "AD-002": live, "AD-003": source("/notifications", "notifications", { search: true, detail: false }),
   "AD-004": source("/approvals", "approvals", { detail: true }), "AD-005": planner,
   "AD-006": users, "AD-007": users,
   "AD-008": source("/workforce/team-availability", "attendance", { summary: null, paginated: false, search: false, detail: false, rowsKey: "people" }),
@@ -28,9 +36,23 @@ export const screenSources: Record<string, ScreenSource> = {
   "AD-023": sla, "AD-024": sla,
   "AD-025": source("/live/roster", "live_operations", { summary: null, paginated: false, search: false, detail: false, rowsKey: "people", extras: ["/tasks?limit=100"] }), "AD-026": volunteers,
   "AD-027": fleet, "AD-028": network, "AD-029": inventory, "AD-030": fleet,
+  "AD-031": comms, "AD-032": comms, "AD-033": comms, "AD-034": comms, "AD-035": comms,
+  "AD-036": aiRules,
+  "AD-037": source("/comms/leads", "communication", { summary: "/comms/summary" }),
+  "AD-038": source("/comms/channels", "communication", { summary: "/comms/summary" }),
+  "AD-039": finance, "AD-040": source("/finance/donations", "finance", { summary: "/finance/donations/summary" }),
+  "AD-041": source("/finance/donations", "finance", { summary: "/finance/donations/summary" }),
   "AD-042": source("/inventory/purchase-requests", "inventory", { summary: "/inventory/summary" }),
+  "AD-043": trainingCourses, "AD-044": trainingCourses,
+  "AD-045": source("/performance", "training", { summary: "/training/summary", detail: false }),
+  "AD-046": kb, "AD-047": dailyReports, "AD-048": complaints, "AD-049": complaints, "AD-050": reportCatalogue,
   "SA-021": source("/live/roster", "live_operations", { summary: null, paginated: false, search: false, detail: false, rowsKey: "people", extras: ["/tasks?limit=100"] }),
   "SA-022": volunteers, "SA-023": fleet, "SA-024": network, "SA-025": inventory,
+  "SA-026": comms,
+  "SA-027": source("/comms/mailboxes", "communication", { summary: "/comms/summary", extras: ["/comms/conversations?channel=EMAIL&limit=100"] }),
+  "SA-028": source("/comms/mailboxes", "communication", { summary: "/comms/summary" }),
+  "SA-029": source("/comms/conversations?channel=WHATSAPP", "communication", { summary: "/comms/summary" }),
+  "SA-030": source("/comms/conversations?channel=WHATSAPP", "communication", { summary: "/comms/summary" }),
 };
 
 export function screenSource(code: string, tab: string): ScreenSource | undefined {

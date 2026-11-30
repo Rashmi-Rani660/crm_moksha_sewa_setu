@@ -26,7 +26,8 @@ export default function US019VehicleMaterialRequests() {
   const { profile,can } = useCrmAccess();
   const mutation = useCrmMutation(show);
   const cases = useCrmQuery<CrmRecord[]>(can("cases.view") ? "/cases?active=true&limit=100" : null);
-  const trips = useCrmQuery<CrmRecord[]>(can("fleet.view") ? "/fleet/trips?limit=100" : null);
+  const myResources = useCrmQuery<{ summary?: CrmRecord; items?: CrmRecord[] }>(profile ? "/inventory/my-resource-requests" : null);
+  const trips = useCrmQuery<CrmRecord[]>(can("fleet.view") ? "/fleet/trips?mine=true&limit=100" : null);
   const materials = useCrmQuery<CrmRecord[]>(can("inventory.view") ? "/inventory/material-requests?mine=true&limit=100" : null);
   const vehicles = useCrmQuery<CrmRecord[]>(can("fleet.view") ? "/fleet/vehicles?limit=100" : null);
   const stock = useCrmQuery<CrmRecord[]>(can("inventory.view") ? "/inventory/stock?limit=100" : null);
@@ -43,7 +44,8 @@ export default function US019VehicleMaterialRequests() {
   const [priority, setPriority] = useState("High");
   const [purpose, setPurpose] = useState("");
 
-  const rows = [...records(trips.data).filter(row => row.requestedBy === profile?.id),...records(materials.data)];
+  const rows = myResources.data?.items?.length ? records(myResources.data.items) : [...records(trips.data),...records(materials.data)];
+  const mySum = myResources.data?.summary;
   async function submit() {
     if (locked.current || mutation.busy) return;
     locked.current = true;
@@ -52,26 +54,41 @@ export default function US019VehicleMaterialRequests() {
       if (!kase) return show("Choose a real assigned case.");
       const centreId = at(kase,"centre.id") ?? profile?.centres[0]?.id;
       if (!centreId) return show("A service centre is required.");
-      if (reqType.includes("Vehicle")) {
+      const wantVehicle = reqType.includes("Vehicle");
+      const wantMaterial = reqType.includes("Material");
+      let tripBody: CrmRecord | undefined;
+      let materialBody: CrmRecord | undefined;
+      if (wantVehicle) {
         if (!can("fleet.create")) return;
         const scheduledAt = istTimestamp(reqDate);
         if (!scheduledAt || !location.trim()) return show("Enter a pickup location and required time as YYYY-MM-DD HH:MM (IST).");
-        const body = { purpose: "BODY_TRANSPORT",centreId,caseId: kase.id,pickup: { address: location },drop: {},scheduledAt,notes: purpose };
-        const key = JSON.stringify(body);
-        let created = submitted.current.get(key);
-        if (!created) { created = await mutation.run<CrmRecord>("/fleet/trips", { body }); if (created) submitted.current.set(key,created); }
-        if (!created) return;
-        show(text(created.tripNo) + ': ' + humanize(text(created.status,"")));
+        tripBody = { purpose: "BODY_TRANSPORT",centreId,caseId: kase.id,pickup: { address: location },drop: {},scheduledAt,notes: purpose };
       }
-      if (reqType.includes("Material")) {
+      if (wantMaterial) {
         if (!can("inventory.create")) return;
         const item = materialItem ?? choose(records(stock.data).map(row => ({ ...row,...(row.item as CrmRecord) })),"Choose material");
         const quantity = Number(qty);
         if (!item || !Number.isInteger(quantity) || quantity <= 0 || !purpose.trim()) return show("Choose material, a positive whole quantity and a purpose.");
-        const body = { centreId,caseId: kase.id,purpose,lines: [{ itemId: item.id,quantity }] };
+        materialBody = { centreId,caseId: kase.id,purpose,lines: [{ itemId: item.id,quantity }] };
+      }
+      if (wantVehicle && wantMaterial && tripBody && materialBody) {
+        const body = { trip: tripBody, material: materialBody };
         const key = JSON.stringify(body);
         let created = submitted.current.get(key);
-        if (!created) { created = await mutation.run<CrmRecord>("/inventory/material-requests", { body }); if (created) submitted.current.set(key,created); }
+        if (!created) { created = await mutation.run<CrmRecord>("/inventory/resource-requests", { body }); if (created) submitted.current.set(key, created); }
+        if (created) show("Combined vehicle & material request submitted.");
+        return;
+      }
+      if (tripBody) {
+        const key = JSON.stringify(tripBody);
+        let created = submitted.current.get(key);
+        if (!created) { created = await mutation.run<CrmRecord>("/fleet/trips", { body: tripBody }); if (created) submitted.current.set(key,created); }
+        if (created) show(text(created.tripNo) + ': ' + humanize(text(created.status,"")));
+      }
+      if (materialBody) {
+        const key = JSON.stringify(materialBody);
+        let created = submitted.current.get(key);
+        if (!created) { created = await mutation.run<CrmRecord>("/inventory/material-requests", { body: materialBody }); if (created) submitted.current.set(key,created); }
         if (created) show(text(created.requestNo) + ': ' + humanize(text(created.status,"")));
       }
     } finally { locked.current = false; }
@@ -81,9 +98,9 @@ export default function US019VehicleMaterialRequests() {
       <UserHeader code="US-019" title="Vehicle & Material Requests" />
       <UserKpiRow
         items={[
-          { value: EMPTY, label: "My resource requests", tone: "blue" },
-          { value: EMPTY, label: "Awaiting approval", tone: "orange" },
-          { value: EMPTY, label: "Allocated", tone: "green" },
+          { value: count(mySum?.total ?? (myResources.data ? rows.length : undefined)), label: "My resource requests", tone: "blue" },
+          { value: count(mySum?.awaitingApproval ?? mySum?.pending), label: "Awaiting approval", tone: "orange" },
+          { value: count(mySum?.allocated ?? mySum?.approved), label: "Allocated", tone: "green" },
           { value: count(at(fleet.data,"vehicles.available")), label: "Vehicle available", tone: "green" },
           { value: count(inventory.data?.lowStockLines), label: "Low stock items", tone: "red", valueRed: true },
           { value: EMPTY, label: "Case clearance", tone: "orange" },

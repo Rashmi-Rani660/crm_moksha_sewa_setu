@@ -2,7 +2,11 @@
 
 /** SA-066 — Security Alerts & Incident Management. Demo data. */
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import { ArrowRight, Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
   KpiRow,
@@ -71,23 +75,44 @@ const STATUS_BADGE: Record<IncidentStatus, string> = {
 };
 
 export default function SA066Incidents() {
+  const { can } = useCrmAccess();
+  const incidents = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/incidents?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("INC-003");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return INCIDENTS;
-    return INCIDENTS.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.source.toLowerCase().includes(q) ||
-        r.owner.toLowerCase().includes(q) ||
-        r.severity.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveIncidents: IncidentRecord[] = records(incidents.data).map((i) => {
+    const sev = humanize(text(i.severity ?? "Medium", ""));
+    const st = humanize(text(i.status ?? "Open", ""));
+    return {
+      id: text(i.incidentNo ?? i.id),
+      severity: /critical/i.test(sev) ? "Critical" : /high/i.test(sev) ? "High" : "Medium",
+      source: text(i.source ?? i.title),
+      owner: text(at(i, "owner.name") ?? "Security Admin"),
+      containment: text(i.containment ?? "Active"),
+      status: /contained/i.test(st) ? "Contained" : /investigat/i.test(st) ? "Investigating" : "Open",
+      detected: shortDateTime(text(i.detectedAt ?? i.createdAt, "")),
+      affectedScope: text(i.affectedScope ?? i.scope),
+      evidence: "Restricted vault",
+      nextAction: text(i.nextAction ?? "Review logs"),
+      notification: "Internal security",
+      age: shortDateTime(text(i.createdAt, "")),
+      responseTarget: "Approved severity policy",
+    };
+  });
 
-  const selected = INCIDENTS.find((r) => r.id === selectedId) ?? INCIDENTS[2];
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveIncidents
+    : liveIncidents.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.source.toLowerCase().includes(q) ||
+          r.owner.toLowerCase().includes(q) ||
+          r.severity.toLowerCase().includes(q),
+      );
+
+  const selected = liveIncidents.find((r) => r.id === selectedId) ?? liveIncidents[0] ?? { id: EMPTY, severity: "Medium" as const, source: EMPTY, owner: EMPTY, containment: EMPTY, status: "Open" as IncidentStatus, detected: EMPTY, affectedScope: EMPTY, evidence: EMPTY, nextAction: EMPTY, notification: EMPTY, age: EMPTY, responseTarget: EMPTY };
 
   return (
     <SuperAdminFrame active="system-security">
@@ -103,12 +128,12 @@ export default function SA066Incidents() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="red" value="02" label="Critical" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="01" label="High" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value="02" label="Investigating" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="01" label="Contained" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="04" label="Open incidents" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="06" label="Closed this month" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="red" value={count(liveIncidents.filter((i) => i.severity === "Critical").length)} label="Critical" sub="Live register" icon={Radio} />
+          <KpiTile tone="green" value={count(liveIncidents.filter((i) => i.severity === "High").length)} label="High" sub="Live register" icon={Bell} />
+          <KpiTile tone="orange" value={count(liveIncidents.filter((i) => i.status === "Investigating").length)} label="Investigating" sub="Live register" icon={CircleCheck} />
+          <KpiTile tone="purple" value={count(liveIncidents.filter((i) => i.status === "Contained").length)} label="Contained" sub="Live register" icon={UsersRound} />
+          <KpiTile tone="blue" value={count(liveIncidents.length)} label="Open incidents" sub="Live register" icon={Network} />
+          <KpiTile tone="green" value={count(records(incidents.data).filter((i) => text(i.status) === "CLOSED").length)} label="Closed this month" sub="Live register" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

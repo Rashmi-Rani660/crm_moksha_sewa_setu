@@ -6,6 +6,10 @@
  */
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, records, text, type CrmRecord } from "@/lib/crm/data";
 import {
   UserFlowSteps,
   UserFrame,
@@ -38,12 +42,18 @@ const ticketRows = [
 
 export default function US025DailyReports() {
   const { show, node } = useUserNotice();
+  const { profile, can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const daily = useCrmQuery<CrmRecord[]>(can("reports.view") ? "/reports/daily?mine=true&limit=20" : null);
+  const tickets = useCrmQuery<CrmRecord[]>(profile ? "/support/tickets?mine=true&limit=20" : null);
   const [tab, setTab] = useState<Tab>("Daily report");
   const [remarks, setRemarks] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const showReport = tab === "Daily report";
   const showPrefs = tab === "Daily report" || tab === "My preferences" || tab === "Support & complaints";
+  const ticketList = records(tickets.data);
+  const dailyList = records(daily.data);
 
   return (
     <UserFrame active="help-support">
@@ -51,12 +61,12 @@ export default function US025DailyReports() {
 
       <UserKpiRow
         items={[
-          { value: "04", label: "Tasks completed today", tone: "blue" },
-          { value: "02", label: "Overdue tasks", tone: "orange" },
-          { value: "03", label: "Assigned cases", tone: "blue" },
+          { value: count(dailyList.length), label: "Tasks completed today", tone: "blue" },
+          { value: "00", label: "Overdue tasks", tone: "orange" },
+          { value: count(dailyList.length), label: "Assigned cases", tone: "blue" },
           { value: submitted ? "00" : "01", label: "Report draft", tone: "orange" },
-          { value: "01", label: "Open support ticket", tone: "orange" },
-          { value: "02", label: "Unread instructions", tone: "blue" },
+          { value: count(ticketList.filter((t) => text(t.status) !== "CLOSED").length), label: "Open support ticket", tone: "orange" },
+          { value: "00", label: "Unread instructions", tone: "blue" },
         ]}
       />
 

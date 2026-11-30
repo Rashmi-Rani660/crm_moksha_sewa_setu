@@ -9,7 +9,8 @@
 
 import { useState } from "react";
 import { useOperations } from "@/lib/crm/useOperations";
-import { at, count, text, records, EMPTY } from "@/lib/crm/data";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, money, text, records, EMPTY, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import { useNotice } from "@/components/dashboards/super-admin/kit";
 import { screenPicker1120 } from "@/components/dashboards/super-admin/routes";
@@ -24,9 +25,23 @@ export default function SA016CaseDetails() {
   const [tab, setTab] = useState<string>(tabs[0]);
   const live = useOperations("cases", notice.show);
   const record = live.detail.data;
+  const caseId = text(record?.id, "");
+  const comms = useCrmQuery<CrmRecord[]>(caseId && live.can("communication.view") ? `/comms/conversations?linkType=CASE&linkId=${caseId}&limit=50` : null);
+  const expenses = useCrmQuery<CrmRecord[]>(caseId && live.can("finance.view") ? `/finance/expenses?caseId=${caseId}&limit=50` : null);
+  const feedback = useCrmQuery<CrmRecord>(caseId && live.can("cases.view") ? `/cases/${caseId}/feedback` : null);
   const timeline = live.timeline.map(item => [shortDateTime(text(item.at,"")), text(item.summary), text(at(item,"actor.name"))]);
   const tasks = records(record?.tasks);
   const [closure, setClosure] = useState({ delivery: false, expenses: false });
+  const convRows = records(comms.data);
+  const expenseRows = records(expenses.data);
+  const approvedExp = expenseRows.filter(e => ["APPROVED", "FUNDED", "PAID"].includes(text(e.status))).reduce((s, e) => s + Number(e.amount ?? 0), 0);
+  const pendingExp = expenseRows.filter(e => ["DRAFT", "SUBMITTED", "PENDING_APPROVAL", "RETURNED"].includes(text(e.status))).reduce((s, e) => s + Number(e.amount ?? 0), 0);
+  async function addCaseNote() {
+    if (!caseId || !live.can("cases.edit") || live.mutation.busy) return;
+    const note = window.prompt("Case note:")?.trim();
+    if (!note) return;
+    await live.mutation.run(`/cases/${caseId}/notes`, { body: { note } }, "Case note added.");
+  }
 
   return (
     <Screen
@@ -71,7 +86,8 @@ export default function SA016CaseDetails() {
           <div className="flex flex-wrap gap-[8px] lg:h-[29px] lg:shrink-0">
             <Btn primary disabled={!live.canAct("Update case")} onClick={() => live.act("Update case")}>Update case</Btn>
             <Btn
-              disabled onClick={() => notice.show(EMPTY)}
+              disabled={!caseId || !live.can("cases.edit") || live.mutation.busy}
+              onClick={addCaseNote}
             >
               Add case note
             </Btn>
@@ -101,11 +117,11 @@ export default function SA016CaseDetails() {
             <KVList
               rowH={21}
               rows={[
-                ["Family update", EMPTY],
-                ["Last contact", EMPTY],
-                ["Approved case expense", EMPTY],
-                ["Pending expense", EMPTY],
-                ["Charge to beneficiary", EMPTY],
+                ["Family update", feedback.data?.rating ? `Rated ${text(feedback.data.rating)}/5` : convRows.length ? `${convRows.length} thread(s)` : EMPTY],
+                ["Last contact", convRows[0] ? shortDateTime(text(convRows[0].lastMessageAt ?? convRows[0].updatedAt, "")) : EMPTY],
+                ["Approved case expense", expenseRows.length ? money(approvedExp) : EMPTY],
+                ["Pending expense", expenseRows.length ? money(pendingExp) : EMPTY],
+                ["Charge to beneficiary", "Free Sewa"],
               ]}
             />
             <Buttons className="!mt-[6px]">

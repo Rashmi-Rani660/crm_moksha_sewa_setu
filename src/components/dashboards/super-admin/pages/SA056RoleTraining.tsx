@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDate } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -31,19 +35,29 @@ const planRows = [
 
 export default function SA056RoleTraining() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const assignments = useCrmQuery<CrmRecord[]>(can("training.view") ? "/training/assignments?limit=100" : null);
   const [tab, setTab] = useState<Tab>("Assignment");
+
+  const livePlan = records(assignments.data).map((a) => ({
+    course: text(at(a, "course.title") ?? a.courseTitle ?? a.title),
+    audience: text(at(a, "assignee.name") ?? a.audience ?? "CRM User"),
+    due: shortDate(text(a.dueAt, "")),
+    criteria: text(a.passCriteria ?? "80%"),
+    status: humanize(text(a.status, "")),
+  }));
 
   return (
     <SuperAdminFrame active="training-excellence">
       <Sa51Header code="SA-056" title="Role-wise Training Assignment" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="03" label="Access levels" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="User" label="Selected role" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="03" label="Required courses" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="18" label="Eligible learners" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="30 Nov" label="Due date" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="Required" label="Assessment" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value="03" label="Access levels" sub="Fixed architecture" />
+        <KpiTile tone="green" icon={Bell} value="All" label="Selected role" sub="Live assignments" />
+        <KpiTile tone="orange" icon={CircleCheck} value={count(livePlan.length)} label="Required courses" sub="Assigned" />
+        <KpiTile tone="purple" icon={Users} value={count(new Set(livePlan.map((p) => p.audience)).size)} label="Eligible learners" sub="Active" />
+        <KpiTile tone="sky" icon={Layers} value={livePlan[0]?.due ?? "—"} label="Due date" sub="Next due" />
+        <KpiTile tone="green" icon={Radio} value="Required" label="Assessment" sub="Policy" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -61,8 +75,8 @@ export default function SA056RoleTraining() {
                   </tr>
                 </thead>
                 <tbody>
-                  {planRows.map((r) => (
-                    <tr key={r.course} className="even:bg-[#f8fafd] last:[&>td]:border-b-0 hover:bg-[#eef4ff]">
+                  {livePlan.map((r, i) => (
+                    <tr key={`${r.course}-${i}`} className="even:bg-[#f8fafd] last:[&>td]:border-b-0 hover:bg-[#eef4ff]">
                       <td className={sa51TableCell}>{r.course}</td>
                       <td className={sa51TableCell}>{r.audience}</td>
                       <td className={sa51TableCell}>{r.due}</td>

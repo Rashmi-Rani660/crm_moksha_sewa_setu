@@ -7,6 +7,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, text, type CrmRecord } from "@/lib/crm/data";
 import {
   UserFrame,
   UserHeader,
@@ -35,9 +38,12 @@ const indicators = [
 export default function US023Performance() {
   const router = useRouter();
   const { show, node } = useUserNotice();
+  const { can } = useCrmAccess();
+  const perf = useCrmQuery<CrmRecord>(can("training.view") ? "/performance" : null);
   const [tab, setTab] = useState<Tab>("My performance");
   const [acknowledged, setAcknowledged] = useState(false);
 
+  const p = perf.data;
   const showPerf = tab === "My performance";
   const showRecog = tab === "My performance" || tab === "Coaching" || tab === "Recognition";
 
@@ -47,12 +53,12 @@ export default function US023Performance() {
 
       <UserKpiRow
         items={[
-          { value: "85%", label: "Task completion", tone: "blue" },
-          { value: "91%", label: "SLA compliance", tone: "green" },
-          { value: "90%", label: "Current learning", tone: "blue" },
-          { value: "04", label: "Completed today", tone: "orange" },
-          { value: "02", label: "Recognition records", tone: "green" },
-          { value: "01", label: "Coaching follow-up", tone: "orange" },
+          { value: p?.taskCompletionPercent != null ? `${text(p.taskCompletionPercent)}%` : EMPTY, label: "Task completion", tone: "blue" },
+          { value: p?.slaCompliancePercent != null ? `${text(p.slaCompliancePercent)}%` : EMPTY, label: "SLA compliance", tone: "green" },
+          { value: p?.learningPercent != null ? `${text(p.learningPercent)}%` : EMPTY, label: "Current learning", tone: "blue" },
+          { value: count(p?.completedToday), label: "Completed today", tone: "orange" },
+          { value: count(p?.recognitionCount), label: "Recognition records", tone: "green" },
+          { value: count(p?.coachingCount), label: "Coaching follow-up", tone: "orange" },
         ]}
       />
 

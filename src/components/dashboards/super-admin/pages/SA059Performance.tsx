@@ -4,6 +4,10 @@
 
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
 import {
   KpiRow,
@@ -43,11 +47,23 @@ const slaBars = [
 
 export default function SA059Performance() {
   const notice = useNotice();
+  const { can } = useCrmAccess();
+  const perf = useCrmQuery<CrmRecord>(can("training.view") ? "/performance" : null);
   const [tab, setTab] = useState<Tab>("Overview");
   const [q, setQ] = useState("");
   const [levelFilter, setLevelFilter] = useState<"All" | "Admin" | "User">("All");
 
-  const rows = perfRows.filter((r) => {
+  const p = perf.data;
+  const liveRows: PerfRow[] = records(p?.scorecards ?? p?.items ?? p?.users).map((r) => ({
+    emp: text(r.crmId ?? r.name ?? r.id),
+    level: humanize(text(r.accessLevel ?? r.level ?? "USER", "")),
+    dept: text(r.departmentName ?? "Operations"),
+    tasks: Number(r.tasksCompleted ?? r.tasks ?? 0),
+    sla: r.slaPercent != null ? `${text(r.slaPercent)}%` : EMPTY,
+    review: humanize(text(r.reviewStatus ?? "Active", "")),
+  }));
+
+  const rows = liveRows.filter((r) => {
     const matchesQ = !q.trim() || [r.emp, r.level, r.dept, r.review].some((f) => f.toLowerCase().includes(q.trim().toLowerCase()));
     const matchesLevel = levelFilter === "All" || r.level === levelFilter;
     return matchesQ && matchesLevel;
@@ -56,7 +72,6 @@ export default function SA059Performance() {
   const cycleFilter = () => {
     const next = levelFilter === "All" ? "Admin" : levelFilter === "Admin" ? "User" : "All";
     setLevelFilter(next);
-    notice.show(`Filter: ${next} records (demo).`);
   };
 
   return (
@@ -64,12 +79,12 @@ export default function SA059Performance() {
       <Sa51Header code="SA-059" title="Admin & User Performance" />
 
       <KpiRow cols={6}>
-        <KpiTile tone="blue" icon={Radio} value="12" label="Admins" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Bell} value="173" label="Users" sub="Demo snapshot" />
-        <KpiTile tone="orange" icon={CircleCheck} value="82%" label="Tasks on time" sub="Demo snapshot" />
-        <KpiTile tone="purple" icon={Users} value="96%" label="SLA compliance" sub="Demo snapshot" />
-        <KpiTile tone="sky" icon={Layers} value="05" label="Reviews due" sub="Demo snapshot" />
-        <KpiTile tone="green" icon={Radio} value="03" label="Coaching" sub="Demo snapshot" />
+        <KpiTile tone="blue" icon={Radio} value={count(p?.admins ?? liveRows.filter((r) => r.level === "Admin").length)} label="Admins" sub="Live scorecard" />
+        <KpiTile tone="green" icon={Bell} value={count(p?.usersCount ?? liveRows.filter((r) => r.level === "User").length)} label="Users" sub="Live scorecard" />
+        <KpiTile tone="orange" icon={CircleCheck} value={p?.onTimePercent != null ? `${text(p.onTimePercent)}%` : EMPTY} label="Tasks on time" sub="Live scorecard" />
+        <KpiTile tone="purple" icon={Users} value={p?.slaCompliancePercent != null ? `${text(p.slaCompliancePercent)}%` : EMPTY} label="SLA compliance" sub="Live scorecard" />
+        <KpiTile tone="sky" icon={Layers} value={count(p?.reviewsDue)} label="Reviews due" sub="Live scorecard" />
+        <KpiTile tone="green" icon={Radio} value={count(p?.coachingDue)} label="Coaching" sub="Live scorecard" />
       </KpiRow>
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />

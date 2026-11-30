@@ -2,7 +2,11 @@
 
 /** SA-062 — Complaints & Grievances. Demo data. */
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import {
   ArrowRight,
   Bell,
@@ -137,25 +141,45 @@ const STATUS_BADGE: Record<GrievanceStatus, string> = {
 };
 
 export default function SA062Complaints() {
+  const { can } = useCrmAccess();
+  const complaints = useCrmQuery<CrmRecord[]>(can("complaints.view") ? "/complaints?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("GRV-001");
+  const [selectedId, setSelectedId] = useState("");
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return GRIEVANCES;
-    return GRIEVANCES.filter(
-      (r) =>
-        r.id.toLowerCase().includes(q) ||
-        r.category.toLowerCase().includes(q) ||
-        r.relatedCase.toLowerCase().includes(q) ||
-        r.owner.toLowerCase().includes(q) ||
-        r.status.toLowerCase().includes(q),
-    );
-  }, [search]);
+  const liveGrievances: GrievanceRecord[] = records(complaints.data).map((c) => {
+    const st = humanize(text(c.status, ""));
+    const mappedStatus: GrievanceStatus = /overdue|breached/i.test(st) ? "Overdue" : /review|investigat/i.test(st) ? "In review" : /await/i.test(st) ? "Awaiting reply" : "Open";
+    const prio = humanize(text(c.priority ?? "Normal", ""));
+    return {
+      id: text(c.complaintNo ?? c.id),
+      category: humanize(text(c.category ?? c.subject, "")),
+      relatedCase: text(at(c, "case.caseNo") ?? c.caseNo),
+      owner: text(at(c, "owner.name") ?? "Unassigned"),
+      priority: /urgent/i.test(prio) ? "Urgent" : /high/i.test(prio) ? "High" : "Normal",
+      status: mappedStatus,
+      received: shortDateTime(text(c.createdAt, "")),
+      slaRemaining: c.slaDueAt ? shortDateTime(text(c.slaDueAt, "")) : EMPTY,
+      escalation: text(c.escalationLevel ?? "Admin"),
+      contact: text(c.complainantMasked ?? "Masked"),
+      nextAction: humanize(text(c.nextAction ?? c.status, "")),
+    };
+  });
+
+  const q = search.trim().toLowerCase();
+  const filtered = !q
+    ? liveGrievances
+    : liveGrievances.filter(
+        (r) =>
+          r.id.toLowerCase().includes(q) ||
+          r.category.toLowerCase().includes(q) ||
+          r.relatedCase.toLowerCase().includes(q) ||
+          r.owner.toLowerCase().includes(q) ||
+          r.status.toLowerCase().includes(q),
+      );
 
   const selected =
-    GRIEVANCES.find((r) => r.id === selectedId) ?? GRIEVANCES[0];
+    liveGrievances.find((r) => r.id === selectedId) ?? liveGrievances[0] ?? { id: EMPTY, category: EMPTY, relatedCase: EMPTY, owner: EMPTY, priority: "Normal" as const, status: "Open" as GrievanceStatus, received: EMPTY, slaRemaining: EMPTY, escalation: EMPTY, contact: EMPTY, nextAction: EMPTY };
 
   return (
     <SuperAdminFrame active="knowledge-base">
@@ -171,12 +195,12 @@ export default function SA062Complaints() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value="08" label="Open complaints" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value="02" label="Urgent" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="red" value="02" label="Overdue" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value="14" label="Resolved this month" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value="03" label="Awaiting reply" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value="01" label="Reopened" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={count(liveGrievances.filter((r) => r.status === "Open").length)} label="Open complaints" sub="Live register" icon={Radio} />
+          <KpiTile tone="green" value={count(liveGrievances.filter((r) => r.priority === "Urgent").length)} label="Urgent" sub="Live register" icon={Bell} />
+          <KpiTile tone="red" value={count(liveGrievances.filter((r) => r.status === "Overdue").length)} label="Overdue" sub="Live register" icon={CircleCheck} />
+          <KpiTile tone="purple" value={count(records(complaints.data).filter((c) => /resolved|closed/i.test(text(c.status))).length)} label="Resolved this month" sub="Live register" icon={UsersRound} />
+          <KpiTile tone="blue" value={count(liveGrievances.filter((r) => r.status === "Awaiting reply").length)} label="Awaiting reply" sub="Live register" icon={Network} />
+          <KpiTile tone="green" value={count(records(complaints.data).filter((c) => /reopened/i.test(text(c.status))).length)} label="Reopened" sub="Live register" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">

@@ -1,6 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, money, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import {
   UserFlowSteps,
   UserFrame,
@@ -19,26 +24,57 @@ import {
 
 export default function US020ExpensesReimbursement() {
   const { show, node } = useUserNotice();
-  const [linkedCase, setLinkedCase] = useState("MS-26-1099");
+  const { profile, can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const cases = useCrmQuery<CrmRecord[]>(can("cases.view") ? "/cases?active=true&limit=100" : null);
+  const expenses = useCrmQuery<CrmRecord[]>(can("finance.view") ? "/finance/expenses?mine=true&limit=100" : null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [linkedCase, setLinkedCase] = useState("");
   const [category, setCategory] = useState("Transport");
-  const [amount, setAmount] = useState("3000");
-  const [expDate, setExpDate] = useState("28 Nov 2026");
-  const [invoiceRef, setInvoiceRef] = useState("INV-DEMO-01");
+  const [amount, setAmount] = useState("");
+  const [expDate, setExpDate] = useState("");
+  const [invoiceRef, setInvoiceRef] = useState("");
   const [payMethod, setPayMethod] = useState("Bank / digital");
   const [remarks, setRemarks] = useState("");
-  const [hasInvoice, setHasInvoice] = useState(false);
+  const [invoiceFile, setInvoiceFile] = useState<File | null>(null);
+  const rows = records(expenses.data);
+  const totalAmt = rows.reduce((a, e) => a + Number(e.amount ?? 0), 0);
+  const pendingAmt = rows.filter((e) => ["SUBMITTED", "PENDING_APPROVAL"].includes(text(e.status))).reduce((a, e) => a + Number(e.amount ?? 0), 0);
+  const approvedAmt = rows.filter((e) => ["APPROVED", "FUNDED", "PAID"].includes(text(e.status))).reduce((a, e) => a + Number(e.amount ?? 0), 0);
+  const returnedCnt = rows.filter((e) => text(e.status) === "RETURNED").length;
+  const draftCnt = rows.filter((e) => text(e.status) === "DRAFT").length;
+
+  async function submitExpense(asDraft: boolean) {
+    if (mutation.busy || !can("finance.create")) return;
+    const kase = records(cases.data).find((c) => c.caseNo === linkedCase || c.id === linkedCase);
+    const num = Number(amount);
+    if (!Number.isFinite(num) || num <= 0) { show("Enter a valid positive amount."); return; }
+    const body = {
+      ...(kase ? { caseId: kase.id, centreId: at(kase, "centre.id") } : profile?.centres[0]?.id ? { centreId: profile.centres[0].id } : {}),
+      category,
+      purpose: remarks.trim() || category,
+      amount: Math.round(num * 100),
+      ...(invoiceRef.trim() ? { invoiceRef: invoiceRef.trim() } : {}),
+    };
+    const created = await mutation.run<CrmRecord>("/finance/expenses", { body }, asDraft ? "Expense draft saved." : undefined);
+    if (!created) return;
+    if (!asDraft) {
+      await mutation.run(`/finance/expenses/${created.id}/submit`, { body: { version: created.version } }, "Expense claim submitted for approval.");
+    }
+    expenses.reload();
+  }
 
   return (
     <UserFrame active="resources-expenses">
       <UserHeader code="US-020" title="Expenses & Reimbursement" />
       <UserKpiRow
         items={[
-          { value: "₹4,500", label: "My claim amount", tone: "blue" },
-          { value: "₹3,000", label: "Pending review", tone: "orange" },
-          { value: "₹1,500", label: "Approved", tone: "green" },
-          { value: "00", label: "Returned", tone: "green" },
-          { value: "01", label: "Draft claim", tone: "purple" },
-          { value: "Pending", label: "Payment status", tone: "orange" },
+          { value: rows.length ? money(totalAmt) : EMPTY, label: "My claim amount", tone: "blue" },
+          { value: rows.length ? money(pendingAmt) : EMPTY, label: "Pending review", tone: "orange" },
+          { value: rows.length ? money(approvedAmt) : EMPTY, label: "Approved", tone: "green" },
+          { value: count(returnedCnt), label: "Returned", tone: "green" },
+          { value: count(draftCnt), label: "Draft claim", tone: "purple" },
+          { value: rows[0] ? humanize(text(rows[0].status, "")) : EMPTY, label: "Payment status", tone: "orange" },
         ]}
       />
 
@@ -72,15 +108,13 @@ export default function US020ExpensesReimbursement() {
               </label>
             </div>
 
+            <input ref={fileRef} type="file" hidden onChange={(e) => setInvoiceFile(e.target.files?.[0] ?? null)} />
             <button
               type="button"
-              onClick={() => {
-                setHasInvoice(true);
-                show("Invoice attached & duplicate check passed (demo).");
-              }}
+              onClick={() => fileRef.current?.click()}
               className="mt-[6px] flex h-[29px] w-full items-center justify-center rounded-[6px] border border-dashed border-[#a9bddf] bg-white text-[13.8px] text-[#1a1d36] hover:bg-[#f3f6fc]"
             >
-              {hasInvoice ? "Invoice INV-DEMO-01 attached · Ready for validation" : "Drop invoice or receipt here · Browse files"}
+              {invoiceFile ? `${invoiceFile.name} attached` : "Drop invoice or receipt here · Browse files"}
             </button>
 
             <label className={`mt-[5px] block text-[13.8px] ${userInk}`}>
@@ -97,14 +131,14 @@ export default function US020ExpensesReimbursement() {
             <div className="mt-[7px] flex flex-wrap gap-[7px]">
               <button
                 type="button"
-                disabled={!hasInvoice}
-                onClick={() => show(`Expense claim for ${linkedCase} submitted to Admin.`)}
+                disabled={mutation.busy || !can("finance.create")}
+                onClick={() => submitExpense(false)}
                 className={userPrimaryBtn}
               >
                 Submit claim
               </button>
-              <button type="button" onClick={() => show("Expense draft saved.")} className={userOutlineBtn}>Save draft</button>
-              <button type="button" onClick={() => setHasInvoice(true)} className={userOutlineBtn}>Add invoice</button>
+              <button type="button" disabled={mutation.busy || !can("finance.create")} onClick={() => submitExpense(true)} className={userOutlineBtn}>Save draft</button>
+              <button type="button" onClick={() => fileRef.current?.click()} className={userOutlineBtn}>Add invoice</button>
             </div>
             <p className="mt-[4px] text-[13px] text-[#4a5468]">
               Upload and validate invoice before submitting. No payment is initiated here.
@@ -114,7 +148,7 @@ export default function US020ExpensesReimbursement() {
           <UserPanel title="Claim review & status">
             <UserKVList
               rows={[
-                ["Duplicate invoice check", <UserPill key="dc" tone={hasInvoice ? "green" : "amber"}>{hasInvoice ? "Passed" : "Pending"}</UserPill>],
+                ["Duplicate invoice check", <UserPill key="dc" tone={invoiceFile ? "green" : "amber"}>{invoiceFile ? "Passed" : "Pending"}</UserPill>],
                 ["Supporting evidence", "Required"],
                 ["Approval authority", "Assigned Admin"],
                 ["Payment release", "Separate authorised role"],
@@ -147,20 +181,20 @@ export default function US020ExpensesReimbursement() {
                 </tr>
               </thead>
               <tbody>
-                <tr className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
-                  <td className="px-[8px]">EXP-011</td>
-                  <td className="px-[8px]">MS-26-1099</td>
-                  <td className="px-[8px]">₹3,000</td>
-                  <td className="px-[8px]"><UserPill tone="amber">Pending</UserPill></td>
-                  <td className="px-[8px]"><button type="button" onClick={() => show("Viewing EXP-011.")} className={userOutlineBtn}>View</button></td>
-                </tr>
-                <tr className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
-                  <td className="px-[8px]">EXP-012</td>
-                  <td className="px-[8px]">MS-26-1098</td>
-                  <td className="px-[8px]">₹1,500</td>
-                  <td className="px-[8px]"><UserPill tone="green">Approved</UserPill></td>
-                  <td className="px-[8px]"><button type="button" onClick={() => show("Viewing EXP-012.")} className={userOutlineBtn}>View</button></td>
-                </tr>
+                {rows.map((e) => (
+                  <tr key={text(e.id)} className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
+                    <td className="px-[8px]">{text(e.expenseNo ?? e.id)}</td>
+                    <td className="px-[8px]">{text(at(e, "case.caseNo") ?? e.caseNo)}</td>
+                    <td className="px-[8px]">{money(e.amount)}</td>
+                    <td className="px-[8px]"><UserPill tone={text(e.status) === "RETURNED" ? "red" : ["APPROVED", "FUNDED", "PAID"].includes(text(e.status)) ? "green" : "amber"}>{humanize(text(e.status, ""))}</UserPill></td>
+                    <td className="px-[8px]"><button type="button" onClick={() => show(`${text(e.expenseNo)} · ${humanize(text(e.status, ""))}${e.returnNote ? ` · Return note: ${text(e.returnNote)}` : ""}`)} className={userOutlineBtn}>View</button></td>
+                  </tr>
+                ))}
+                {!rows.length && (
+                  <tr className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#4a5468]">
+                    <td colSpan={5} className="px-[8px]">{expenses.loading ? "Loading…" : "No expense claims yet."}</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

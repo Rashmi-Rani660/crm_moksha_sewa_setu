@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { qs, useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import {
   UserFlowSteps,
   UserFrame,
@@ -24,23 +29,73 @@ const chatRows = [
 
 export default function US017AiChatbot() {
   const { show, node } = useUserNotice();
-  const [selectedId, setSelectedId] = useState("CHAT-014");
+  const { profile, can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const [selectedId, setSelectedId] = useState("");
   const [q, setQ] = useState("");
+  const [modeFilter, setModeFilter] = useState("All");
   const [reply, setReply] = useState("");
+  const [suggestion, setSuggestion] = useState<{ text: string; source: string } | null>(null);
 
-  const rows = chatRows.filter((r) => !q.trim() || r.id.toLowerCase().includes(q.toLowerCase()) || r.subject.toLowerCase().includes(q.toLowerCase()));
+  const assist = useCrmQuery<{ items?: CrmRecord[]; summary?: CrmRecord }>(
+    can("communication.view") ? `/ai/assist/conversations${qs({ mode: modeFilter === "All" ? undefined : modeFilter.toUpperCase(), search: q.trim() || undefined })}` : null,
+  );
+  const usage = useCrmQuery<CrmRecord>(profile ? "/ai/assist/usage" : null);
+
+  const items = records(assist.data?.items);
+  const sum = assist.data?.summary;
+  const rows = items.map((c) => {
+    const mode = humanize(text(c.mode ?? "AI", ""));
+    return {
+      id: text(c.id),
+      version: Number(c.version ?? 0),
+      sessionNo: text(c.conversationNo ?? c.id),
+      subject: text(c.subject ?? c.lastMessage ?? c.topic),
+      mode,
+      owner: text(at(c, "owner.name") ?? "AI"),
+      lastVisitorMessage: text(c.lastMessage ?? c.lastVisitorMessage),
+      tone: (/human/i.test(mode) ? "green" : "blue") as "green" | "blue",
+      action: "Open",
+      primary: /human/i.test(mode),
+    };
+  });
+  const active = rows.find((r) => r.id === selectedId) ?? rows[0];
+
+  async function sendReviewedReply() {
+    if (!active || !reply.trim() || !can("communication.create") || mutation.busy) return;
+    await mutation.run(`/comms/conversations/${active.id}/reply`, { body: { version: active.version, message: reply.trim() } }, "Reply sent.");
+    setReply("");
+    assist.reload();
+  }
+  async function suggestReply() {
+    if (!active || !can("communication.create") || mutation.busy) return;
+    const res = await mutation.run<{ suggestion?: string | null; sources?: string[]; note?: string }>(`/ai/assist/conversations/${active.id}/suggest`, { body: {} });
+    if (!res) return;
+    if (res.suggestion) {
+      setSuggestion({ text: res.suggestion, source: (res.sources ?? []).join(", ") || "Approved SOP" });
+      setReply(res.suggestion);
+    } else {
+      show(res.note || "No SOP covers this question.");
+    }
+  }
+  async function reportIncorrect() {
+    if (!active || !can("communication.view") || mutation.busy) return;
+    const note = window.prompt("What was incorrect in the AI reply?")?.trim();
+    if (!note) return;
+    await mutation.run("/ai/assist/feedback", { body: { conversationId: active.id, kind: "INCORRECT_REPLY", note } }, "Feedback submitted for review.");
+  }
 
   return (
     <UserFrame active="communication-hub">
       <UserHeader code="US-017" title="AI Chatbot & Human Assistance" />
       <UserKpiRow
         items={[
-          { value: "02", label: "Assigned chats", tone: "blue" },
-          { value: "01", label: "Human takeover", tone: "orange" },
-          { value: "01", label: "Urgent review", tone: "red", valueRed: true },
+          { value: count(sum?.assigned ?? rows.length), label: "Assigned chats", tone: "blue" },
+          { value: count(sum?.humanTakeover), label: "Human takeover", tone: "orange" },
+          { value: count(sum?.urgentReview), label: "Urgent review", tone: "red", valueRed: true },
           { value: "Text", label: "Active mode", tone: "blue" },
-          { value: "Not loaded", label: "Usage limit status", tone: "purple" },
-          { value: "Paused", label: "Selected AI", tone: "orange" },
+          { value: humanize(text(usage.data?.status ?? "OK", "")), label: "Usage limit status", tone: "purple" },
+          { value: active?.mode ?? EMPTY, label: "Selected AI", tone: "orange" },
         ]}
       />
 
@@ -56,7 +111,7 @@ export default function US017AiChatbot() {
                 aria-label="Search conversation"
                 className={`${userInputCls} flex-1`}
               />
-              <select aria-label="Filter chatbot chats" className="h-[31px] w-[180px] rounded-[6px] border border-[#c9d2e0] bg-white px-[10px] text-[13.8px] text-[#1a1d36]">
+              <select aria-label="Filter chatbot chats" value={modeFilter} onChange={(e) => setModeFilter(e.target.value)} className="h-[31px] w-[180px] rounded-[6px] border border-[#c9d2e0] bg-white px-[10px] text-[13.8px] text-[#1a1d36]">
                 <option>All</option>
                 <option>Human</option>
                 <option>AI</option>
@@ -108,28 +163,28 @@ export default function US017AiChatbot() {
               />
             </div>
             <div className="mt-[8px] flex flex-wrap gap-[7px]">
-              <button type="button" onClick={() => show("Usage telemetry panel opened.")} className={userPrimaryBtn}>Review usage</button>
-              <button type="button" onClick={() => show("Incorrect AI reply flagged.")} className={userOutlineBtn}>Report incorrect reply</button>
+              <button type="button" onClick={() => show(usage.data ? `Used ${text(usage.data.used ?? 0)} / ${text(usage.data.limit ?? "∞")}` : EMPTY)} className={userPrimaryBtn}>Review usage</button>
+              <button type="button" disabled={!active || !can("communication.view") || mutation.busy} onClick={reportIncorrect} className={userOutlineBtn}>Report incorrect reply</button>
             </div>
           </UserPanel>
 
-          <UserPanel title={`Human assistance · ${selectedId}`}>
+          <UserPanel title={`Human assistance · ${active?.sessionNo ?? EMPTY}`}>
             <div className="rounded-[6px] border border-[#d0e0f5] bg-[#eef4fc] px-[10px] py-[7px]">
               <p className={`text-[13.8px] font-semibold ${userInk}`}>Visitor</p>
-              <p className={`text-[13.8px] ${userInk}`}>What documents are needed for free cremation support?</p>
+              <p className={`text-[13.8px] ${userInk}`}>{active?.lastVisitorMessage ?? EMPTY}</p>
             </div>
             <div className="mt-[6px] rounded-[6px] border border-[#cde6d4] bg-[#eaf7ee] px-[10px] py-[7px]">
               <p className={`text-[13.8px] font-semibold ${userInk}`}>AI suggestion · review</p>
               <p className={`text-[13.8px] ${userInk}`}>
-                Requirements depend on the case category. Please confirm the location and contact details; our team will guide you.
+                {suggestion?.text ?? "Click Suggest reply to fetch an SOP-grounded draft."}
               </p>
             </div>
             <div className="mt-[6px]">
               <UserKVList
                 rows={[
-                  ["Source", "SOP-004 · approved version"],
-                  ["AI auto-reply", <UserPill key="ar" tone="amber">Paused</UserPill>],
-                  ["Current owner", "User 07"],
+                  ["Source", suggestion?.source ?? "Approved SOP only"],
+                  ["AI auto-reply", <UserPill key="ar" tone="amber">{active?.mode ?? EMPTY}</UserPill>],
+                  ["Current owner", active?.owner ?? EMPTY],
                 ]}
               />
             </div>
@@ -141,9 +196,9 @@ export default function US017AiChatbot() {
               className={`${userTextareaCls} mt-[8px] h-[54px] resize-none`}
             />
             <div className="mt-[8px] flex flex-wrap gap-[6px]">
-              <button type="button" onClick={() => show(`Reviewed reply sent for ${selectedId}.`)} className={userPrimaryBtn}>Send reviewed reply</button>
-              <button type="button" onClick={() => show(`${selectedId} escalated to Admin.`)} className={userOutlineBtn}>Escalate to Admin</button>
-              <button type="button" onClick={() => show("AI resume handover requested.")} className={userOutlineBtn}>Request AI resume</button>
+              <button type="button" disabled={!active || !can("communication.create") || mutation.busy} onClick={sendReviewedReply} className={userPrimaryBtn}>Send reviewed reply</button>
+              <button type="button" disabled={!active || !can("communication.create") || mutation.busy} onClick={suggestReply} className={userOutlineBtn}>Escalate to Admin</button>
+              <button type="button" disabled={!active || !can("communication.create") || mutation.busy} onClick={async () => { if (!active) return; await mutation.run(`/ai/assist/conversations/${active.id}/handback`, { body: { version: active.version } }, "Handed back to AI."); assist.reload(); }} className={userOutlineBtn}>Request AI resume</button>
             </div>
           </UserPanel>
         </div>

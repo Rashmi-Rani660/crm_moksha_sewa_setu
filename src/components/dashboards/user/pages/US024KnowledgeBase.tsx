@@ -7,6 +7,11 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -111,14 +116,31 @@ const docs: readonly SopDoc[] = [
 
 export default function US024KnowledgeBase() {
   const { show, node } = useUserNotice();
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const kb = useCrmQuery<CrmRecord[]>(can("knowledge_base.view") ? "/knowledge-base?limit=100" : null);
   const [tab, setTab] = useState<Tab>("SOP library");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All records");
-  const [selectedId, setSelectedId] = useState("SOP-004");
-  const [bookmarks, setBookmarks] = useState<string[]>(["SOP-004", "SOP-006", "GUIDE-02"]);
+  const [selectedId, setSelectedId] = useState("");
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
+
+  const liveDocs: SopDoc[] = records(kb.data).map((a) => {
+    const st = humanize(text(a.status, ""));
+    return {
+      id: text(a.id),
+      title: `${text(a.articleNo ?? a.code ?? a.id)} · ${text(a.title)}`,
+      version: `v${text(a.version ?? 1)}`,
+      status: /updated/i.test(st) ? "Updated" : "Approved",
+      tone: /updated/i.test(st) ? "amber" : "green",
+      action: "Open",
+      primary: true,
+      excerpt: Array.isArray(a.steps) ? a.steps.map(String) : text(a.summary ?? a.body, "").split("\n").filter(Boolean).slice(0, 3),
+    };
+  });
 
   const q = query.trim().toLowerCase();
-  const filtered = docs.filter((d) => {
+  const filtered = liveDocs.filter((d) => {
     const matchQ = !q || d.title.toLowerCase().includes(q);
     const matchStatus = statusFilter === "All records" || d.status === statusFilter;
     const matchTab =
@@ -130,14 +152,17 @@ export default function US024KnowledgeBase() {
     return matchQ && matchStatus && matchTab;
   });
 
-  const selected = docs.find((d) => d.id === selectedId) ?? docs[0];
+  const selected = liveDocs.find((d) => d.id === selectedId) ?? liveDocs[0] ?? { id: "", title: EMPTY, version: EMPTY, status: "Approved" as const, tone: "green" as const, action: "Open" as const, excerpt: [] };
   const isBookmarked = bookmarks.includes(selected.id);
 
-  const toggleBookmark = () => {
+  const toggleBookmark = async () => {
+    if (!selected.id) return;
     setBookmarks((prev) =>
       prev.includes(selected.id) ? prev.filter((id) => id !== selected.id) : [...prev, selected.id],
     );
-    show(isBookmarked ? `${selected.id} removed from bookmarks (demo).` : `${selected.id} bookmarked (demo).`);
+    if (can("knowledge_base.view") && !mutation.busy) {
+      await mutation.run(`/knowledge-base/${selected.id}/acknowledge`, { method: "POST", body: {} }, "SOP acknowledged.");
+    }
   };
 
   return (
@@ -146,12 +171,12 @@ export default function US024KnowledgeBase() {
 
       <UserKpiRow
         items={[
-          { value: "06", label: "Available SOPs", tone: "blue" },
-          { value: String(bookmarks.length).padStart(2, "0"), label: "Bookmarked", tone: "green" },
-          { value: "01", label: "Update to read", tone: "orange" },
-          { value: "02", label: "Recently viewed", tone: "orange" },
-          { value: "05", label: "Approved guides", tone: "green" },
-          { value: "01", label: "Checklist reference", tone: "blue" },
+          { value: count(liveDocs.length), label: "Available SOPs", tone: "blue" },
+          { value: count(bookmarks.length), label: "Bookmarked", tone: "green" },
+          { value: count(liveDocs.filter((d) => d.status === "Updated").length), label: "Update to read", tone: "orange" },
+          { value: count(liveDocs.length), label: "Recently viewed", tone: "orange" },
+          { value: count(liveDocs.filter((d) => d.status === "Approved").length), label: "Approved guides", tone: "green" },
+          { value: count(liveDocs.length), label: "Checklist reference", tone: "blue" },
         ]}
       />
 

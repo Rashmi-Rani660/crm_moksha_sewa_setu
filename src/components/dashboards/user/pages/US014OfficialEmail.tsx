@@ -1,6 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useCrmAccess } from "@/lib/api/useCrmAccess";
+import { useCrmMutation } from "@/lib/api/useCrmMutation";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { shortDateTime } from "@/lib/format";
 import {
   UserFrame,
   UserHeader,
@@ -35,24 +40,47 @@ const threads = [
 
 export default function US014OfficialEmail() {
   const { show, node } = useUserNotice();
-  const [selectedId, setSelectedId] = useState("MS-26-1101");
+  const { can } = useCrmAccess();
+  const mutation = useCrmMutation(show);
+  const convs = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/conversations?channel=EMAIL&limit=100" : null);
+  const [selectedId, setSelectedId] = useState("");
   const [q, setQ] = useState("");
   const [reply, setReply] = useState("");
 
-  const activeThread = threads.find((t) => t.id === selectedId) ?? threads[0];
-  const filtered = threads.filter((t) => !q.trim() || t.subject.toLowerCase().includes(q.toLowerCase()) || t.from.toLowerCase().includes(q.toLowerCase()));
+  const liveThreads = records(convs.data).map((c) => ({
+    id: text(c.id),
+    version: Number(c.version ?? 0),
+    from: `${text(c.contactName ?? c.senderMasked ?? "Contact")} · ${shortDateTime(text(c.lastMessageAt ?? c.createdAt, ""))}`,
+    subject: text(c.subject ?? c.conversationNo),
+    body: text(c.lastMessage ?? c.summary),
+    owner: text(at(c, "owner.name")),
+  }));
+  const filtered = liveThreads.filter((t) => !q.trim() || t.subject.toLowerCase().includes(q.toLowerCase()) || t.from.toLowerCase().includes(q.toLowerCase()));
+  const activeThread = filtered.find((t) => t.id === selectedId) ?? filtered[0] ?? { id: "", version: 0, from: EMPTY, subject: EMPTY, body: EMPTY, owner: EMPTY };
+
+  async function sendReply() {
+    if (!activeThread.id || !reply.trim() || !can("communication.create") || mutation.busy) return;
+    await mutation.run(`/comms/conversations/${activeThread.id}/reply`, { body: { version: activeThread.version, message: reply.trim() } }, "Reply sent.");
+    setReply("");
+    convs.reload();
+  }
+  async function suggestAiDraft() {
+    if (!activeThread.id || !can("communication.create") || mutation.busy) return;
+    const res = await mutation.run<{ draft?: string; reply?: string }>(`/ai/reply-drafts/${activeThread.id}`, { method: "POST", body: {} });
+    if (res?.draft || res?.reply) setReply(res.draft ?? res.reply ?? "");
+  }
 
   return (
     <UserFrame active="communication-hub">
       <UserHeader code="US-014" title="Official Email Workspace" />
       <UserKpiRow
         items={[
-          { value: "02", label: "Awaiting reply", tone: "orange" },
-          { value: "04", label: "Unread", tone: "blue" },
-          { value: "03", label: "Assigned threads", tone: "blue" },
-          { value: "01", label: "Draft", tone: "purple" },
-          { value: "00", label: "Failed sends", tone: "green" },
-          { value: "08", label: "Inbox today", tone: "blue" },
+          { value: count(liveThreads.length), label: "Awaiting reply", tone: "orange" },
+          { value: EMPTY, label: "Unread", tone: "blue" },
+          { value: count(liveThreads.length), label: "Assigned threads", tone: "blue" },
+          { value: EMPTY, label: "Draft", tone: "purple" },
+          { value: EMPTY, label: "Failed sends", tone: "green" },
+          { value: count(liveThreads.length), label: "Inbox today", tone: "blue" },
         ]}
       />
 
@@ -128,12 +156,12 @@ export default function US014OfficialEmail() {
               className={`${userTextareaCls} mt-[8px] h-[64px] resize-none`}
             />
             <div className="mt-[8px] flex flex-wrap gap-[6px]">
-              <button type="button" onClick={() => show("Reply sent via official mailbox (demo).")} className={userPrimaryBtn}>Reply</button>
+              <button type="button" disabled={!activeThread.id || !can("communication.create") || mutation.busy} onClick={sendReply} className={userPrimaryBtn}>Reply</button>
               <button type="button" onClick={() => show("Forward selected.")} className={userOutlineBtn}>Forward</button>
               <button type="button" onClick={() => show("CC / BCC fields toggled.")} className={userOutlineBtn}>CC / BCC</button>
               <button type="button" onClick={() => show("Attachment scan queued.")} className={userOutlineBtn}>Attach</button>
               <button type="button" onClick={() => show("Approved email templates opened.")} className={userOutlineBtn}>Template</button>
-              <button type="button" onClick={() => setReply("We will review the request and guide you through the next steps.")} className={userOutlineBtn}>AI draft</button>
+              <button type="button" disabled={!activeThread.id || !can("communication.create") || mutation.busy} onClick={suggestAiDraft} className={userOutlineBtn}>AI draft</button>
               <button type="button" onClick={() => show("Linked to case.")} className={userOutlineBtn}>Link case</button>
             </div>
           </UserPanel>
