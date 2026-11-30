@@ -1,9 +1,13 @@
 import {
   AlertTriangle,
-  BarChart2,
+  Bell,
+  ChartColumn,
   CheckCircle2,
   Clock,
+  House,
   IndianRupee,
+  Layers,
+  Radio,
   UsersRound,
 } from "lucide-react";
 import {
@@ -38,7 +42,7 @@ import type { Screen, ScreenView } from "../types";
 const ad021Overview: ScreenView = {
   scope: "· Channel overview · Assigned scope only",
   kpis: [
-    k("52", "Incoming today", "blue", BarChart2),
+    k("52", "Incoming today", "blue", ChartColumn),
     k("18", "Pending replies", "orange", Clock),
     k("03", "Missed callbacks", "orange", Clock),
     k("04", "Unassigned", "orange", Clock),
@@ -95,7 +99,7 @@ const ad021Overview: ScreenView = {
 const ad021Collab: ScreenView = {
   scope: "· Team collaboration · Assigned scope only",
   kpis: [
-    k("52", "Incoming today", "blue", BarChart2),
+    k("52", "Incoming today", "blue", ChartColumn),
     k("18", "Pending replies", "orange", Clock),
     k("03", "Missed callbacks", "orange", AlertTriangle),
     k("04", "Unassigned", "orange", Clock),
@@ -137,10 +141,10 @@ const ad021Collab: ScreenView = {
 const ad024Inbound: ScreenView = {
   scope: "· Inbound & helpline · Assigned scope only",
   kpis: [
-    k("12", "Calls received", "blue", BarChart2),
+    k("12", "Calls received", "blue", ChartColumn),
     k("09", "Answered", "green", CheckCircle2),
     k("03", "Missed", "orange", AlertTriangle),
-    k("02", "Human transfers", "purple", AlertTriangle),
+    k("02", "Human transfers", "pink", AlertTriangle),
     k("01", "Urgent queue", "red", AlertTriangle),
     k("03", "Callbacks due", "orange", Clock),
   ],
@@ -164,7 +168,7 @@ const ad024Inbound: ScreenView = {
       ),
       panel(
         "Selected call",
-        kvd(["Caller", "Masked"], ["Consent notice", "Required"], ["Intent", "Free last rites"], ["AI confidence", "a:Review"], ["Transfer", "Human operator"]),
+        kvd(["Caller", "Masked"], ["Consent notice", "Required"], ["Intent", "Free last rites"], ["AI confidence", "Review"], ["Transfer", "Human operator"]),
         chat(["in", "Caller: We need assistance with cremation."], ["out", "Operator: I will register the request and connect you to our team."]),
         kvd(["Call duration", "03:42 · demo"], ["Recording", "Off · consent pending"], ["Caller waiting", "00:38 · demo"]),
         obtns("Review active call", "Emergency transfer"),
@@ -182,12 +186,12 @@ const ad024Inbound: ScreenView = {
 const ad024Outbound: ScreenView = {
   scope: "· Outbound & callbacks · Assigned scope only",
   kpis: [
-    k("03", "Callbacks due", "orange", Clock),
-    k("02", "Scheduled", "blue", Clock),
-    k("01", "In progress", "purple", Clock),
-    k("02", "Connected today", "green", CheckCircle2),
-    k("01", "Retry due", "orange", Clock),
-    k("00", "Opt-out violations", "green", BarChart2),
+    k("03", "Callbacks due", "blue", ChartColumn),
+    k("02", "Scheduled", "green", ChartColumn),
+    k("01", "In progress", "orange", Clock),
+    k("02", "Connected today", "purple", CheckCircle2),
+    k("01", "Retry due", "green", ChartColumn),
+    k("00", "Opt-out violations", "green", ChartColumn),
   ],
   rows: [
     top(
@@ -234,12 +238,12 @@ const ad024Outbound: ScreenView = {
 const ad025Chatbot: ScreenView = {
   scope: "· Chatbot & takeover · Assigned scope only",
   kpis: [
-    k("06", "Chats today", "blue", BarChart2),
-    k("02", "Active chats", "green", Clock),
-    k("01", "Human handover", "orange", BarChart2),
+    k("06", "Chats today", "blue", ChartColumn),
+    k("02", "Active chats", "green", ChartColumn),
+    k("01", "Human handover", "orange", ChartColumn),
     k("01", "Review required", "purple", Clock),
     k("04", "Resolved", "green", CheckCircle2),
-    k("00", "Unassigned", "green", Clock),
+    k("00", "Unassigned", "green", ChartColumn),
   ],
   rows: [
     top(
@@ -281,12 +285,12 @@ const ad025Chatbot: ScreenView = {
 const ad025Templates: ScreenView = {
   scope: "· Templates & outgoing SMS · Assigned scope only",
   kpis: [
-    k("08", "Approved templates", "green", CheckCircle2),
-    k("02", "Drafts", "blue", Clock),
-    k("03", "SMS sent today", "purple", BarChart2),
+    k("08", "Approved templates", "blue", ChartColumn),
+    k("02", "Drafts", "green", ChartColumn),
+    k("03", "SMS sent today", "orange", Clock),
     k("01", "Failed SMS", "red", AlertTriangle),
     k("02", "Review pending", "orange", Clock),
-    k("02", "Languages", "sky", BarChart2),
+    k("02", "Languages", "green", ChartColumn),
   ],
   rows: [
     top(
@@ -372,7 +376,7 @@ const ad026Budget: ScreenView = {
 const ad026Claims: ScreenView = {
   scope: "· Expense claims · Assigned scope only",
   kpis: [
-    k("05", "Expense claims", "blue", BarChart2),
+    k("05", "Expense claims", "blue", ChartColumn),
     k("02", "Pending approvals", "orange", Clock),
     k("02", "Approved", "green", CheckCircle2),
     k("01", "Returned", "red", Clock),
@@ -415,12 +419,12 @@ const ad026Claims: ScreenView = {
 const ad026Procurement: ScreenView = {
   scope: "· Procurement · Assigned scope only",
   kpis: [
-    k("02", "Purchase requests", "blue"),
-    k("₹7,500", "Pending expense approvals", "orange"),
-    k("01", "Duplicate review", "purple"),
-    k("02", "Low stock items", "red"),
-    k("₹56,000", "Uncommitted budget", "green"),
-    k("01", "Escalation", "red"),
+    k("02", "Purchase requests", "blue", House),
+    k("₹7,500", "Pending expense approvals", "orange", Radio),
+    k("01", "Duplicate review", "purple", Bell),
+    k("02", "Low stock items", "sky", CheckCircle2),
+    k("₹56,000", "Uncommitted budget", "purple", UsersRound),
+    k("01", "Escalation", "orange", Layers),
   ],
   rows: [
     top(
@@ -517,12 +521,12 @@ const ad028Training: ScreenView = {
 const ad028Assessment: ScreenView = {
   scope: "· Assignments & assessment · Assigned scope only",
   kpis: [
-    k("03", "Training due", "orange"),
-    k("02", "Assessments due", "purple"),
-    k("01", "Retest pending", "red"),
-    k("04", "Assigned courses", "blue"),
-    k("02", "Practical reviews", "orange"),
-    k("01", "Refresher due", "red"),
+    k("03", "Training due", "blue", House),
+    k("02", "Assessments due", "orange", Radio),
+    k("01", "Retest pending", "purple", Bell),
+    k("04", "Assigned courses", "purple", CheckCircle2),
+    k("02", "Practical reviews", "orange", UsersRound),
+    k("01", "Refresher due", "green", Layers),
   ],
   rows: [
     top(
@@ -566,12 +570,12 @@ const ad028Assessment: ScreenView = {
 const ad028Performance: ScreenView = {
   scope: "· Performance & coaching · Assigned scope only",
   kpis: [
-    k("18", "Assigned users", "blue"),
-    k("82%", "Task completion", "green"),
-    k("91%", "SLA compliance", "green"),
-    k("05", "Overdue tasks", "red"),
-    k("03", "Training due", "orange"),
-    k("02", "Open complaints", "red"),
+    k("18", "Assigned users", "blue", House),
+    k("82%", "Task completion", "green", Radio),
+    k("91%", "SLA compliance", "green", Bell),
+    k("05", "Overdue tasks", "pink", CheckCircle2),
+    k("03", "Training due", "orange", UsersRound),
+    k("02", "Open complaints", "green", Layers),
   ],
   rows: [
     top(
@@ -617,12 +621,12 @@ const ad028Performance: ScreenView = {
 const ad028Recognition: ScreenView = {
   scope: "· Recognition · Assigned scope only",
   kpis: [
-    k("02", "Pending nominations", "orange"),
-    k("01", "Review due", "orange"),
-    k("03", "Service milestones", "blue"),
-    k("—", "Approved recognition", "green"),
-    k("—", "Certificates issued", "purple"),
-    k("—", "Verified sewa hours", "sky"),
+    k("02", "Pending nominations", "orange", House),
+    k("01", "Review due", "orange", Radio),
+    k("03", "Service milestones", "blue", Bell),
+    k("—", "Approved recognition", "orange", CheckCircle2),
+    k("—", "Certificates issued", "purple", UsersRound),
+    k("—", "Verified sewa hours", "green", Layers),
   ],
   rows: [
     top(
@@ -666,12 +670,12 @@ const ad028Recognition: ScreenView = {
 const ad029Reports: ScreenView = {
   scope: "· Reports & MIS · Assigned scope only",
   kpis: [
-    k("12", "Active cases", "blue"),
-    k("34", "Completed cases", "green"),
-    k("24", "Pending tasks", "orange"),
-    k("05", "Overdue tasks", "red"),
-    k("91%", "SLA compliance", "green"),
-    k("06", "Pending replies", "purple"),
+    k("12", "Active cases", "blue", House),
+    k("34", "Completed cases", "green", Radio),
+    k("24", "Pending tasks", "orange", Bell),
+    k("05", "Overdue tasks", "pink", CheckCircle2),
+    k("91%", "SLA compliance", "blue", UsersRound),
+    k("06", "Pending replies", "green", Layers),
   ],
   rows: [
     top(
@@ -720,12 +724,12 @@ const ad029Reports: ScreenView = {
 const ad029Knowledge: ScreenView = {
   scope: "· Knowledge base & SOPs · Assigned scope only",
   kpis: [
-    k("12", "Approved SOPs", "green"),
-    k("02", "Review due", "orange"),
-    k("01", "Change request", "purple"),
-    k("00", "Expired in use", "green"),
-    k("03", "Saved guides", "blue"),
-    k("02", "Training links", "sky"),
+    k("12", "Approved SOPs", "blue", House),
+    k("02", "Review due", "orange", Radio),
+    k("01", "Change request", "purple", Bell),
+    k("00", "Expired in use", "green", CheckCircle2),
+    k("03", "Saved guides", "blue", UsersRound),
+    k("02", "Training links", "green", Layers),
   ],
   rows: [
     top(
@@ -773,12 +777,12 @@ const ad029Knowledge: ScreenView = {
 const ad030Complaints: ScreenView = {
   scope: "· Complaints · Assigned scope only",
   kpis: [
-    k("02", "Open complaints", "orange"),
-    k("01", "Urgent", "red"),
-    k("01", "Awaiting response", "purple"),
-    k("00", "Overdue", "green"),
-    k("01", "Review due", "orange"),
-    k("02", "Resolved this month", "green"),
+    k("02", "Open complaints", "blue", House),
+    k("01", "Urgent", "pink", Radio),
+    k("01", "Awaiting response", "orange", Bell),
+    k("00", "Overdue", "green", CheckCircle2),
+    k("01", "Review due", "orange", UsersRound),
+    k("02", "Resolved this month", "green", Layers),
   ],
   rows: [
     top(
@@ -826,12 +830,12 @@ const ad030Complaints: ScreenView = {
 const ad030Settings: ScreenView = {
   scope: "· Settings & support · Assigned scope only",
   kpis: [
-    k("01", "Open support ticket", "orange"),
-    k("01", "Access request", "purple"),
-    k("00", "Critical issues", "green"),
-    k("02", "Notification rules", "blue"),
-    k("Active", "MFA policy", "green"),
-    k("10:24", "Last sync", "sky"),
+    k("01", "Open support ticket", "blue", House),
+    k("01", "Access request", "orange", Radio),
+    k("00", "Critical issues", "green", Bell),
+    k("02", "Notification rules", "purple", CheckCircle2),
+    k("Active", "MFA policy", "blue", UsersRound),
+    k("10:24", "Last sync", "green", Layers),
   ],
   rows: [
     top(
@@ -897,11 +901,11 @@ export const screensC: Screen[] = [
     plain: true,
     scope: "· Shared inbox · Assigned scope only",
     kpis: [
-      k("08", "Inbox today", "blue", BarChart2),
-      k("04", "Unread", "green", BarChart2),
-      k("03", "Assigned to me", "orange", BarChart2),
+      k("08", "Inbox today", "blue", ChartColumn),
+      k("04", "Unread", "green", ChartColumn),
+      k("03", "Assigned to me", "orange", ChartColumn),
       k("02", "Drafts", "purple", Clock),
-      k("04", "Awaiting reply", "green", BarChart2),
+      k("04", "Awaiting reply", "green", ChartColumn),
       k("01", "Delivery failure", "red", AlertTriangle),
     ],
     tabs: ["Mail folders", "Official Email Workspace · register", "Selected email thread", "Attachment & draft controls", "Thread actions"],
@@ -949,11 +953,11 @@ export const screensC: Screen[] = [
     plain: true,
     scope: "· Conversations · Assigned scope only",
     kpis: [
-      k("16", "Incoming chats", "blue", BarChart2),
+      k("16", "Incoming chats", "blue", ChartColumn),
       k("06", "Pending replies", "orange", Clock),
       k("02", "Unassigned", "orange", Clock),
       k("10", "Resolved today", "green", CheckCircle2),
-      k("Delayed", "Sync status", "orange", BarChart2),
+      k("Delayed", "Sync status", "orange", ChartColumn),
       k("01", "Failed sends", "red", AlertTriangle),
     ],
     tabs: ["Chat folders", "WhatsApp Business Desk · register", "Selected conversation", "Conversation controls", "Assignment & handover"],
@@ -1038,12 +1042,12 @@ export const screensC: Screen[] = [
     plain: true,
     scope: "· Donations & receipts · Assigned scope only",
     kpis: [
-      k("08", "Donations today", "blue", IndianRupee),
+      k("08", "Donations today", "blue", House),
       k("₹24,000", "Received today", "green", IndianRupee),
-      k("02", "Receipts pending", "orange", Clock),
-      k("01", "Settlement review", "purple", Clock),
+      k("02", "Receipts pending", "orange", Bell),
+      k("01", "Settlement review", "purple", CheckCircle2),
       k("04", "Donor follow-ups", "orange", UsersRound),
-      k("00", "Cash accepted", "green", CheckCircle2),
+      k("00", "Cash accepted", "green", Layers),
     ],
     tabs: ["Donation & Donor Coordination", "Selected record & controls", "Receipt preview · demo", "Settlement exceptions", "Donor follow-up"],
     rows: [

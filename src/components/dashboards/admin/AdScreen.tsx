@@ -742,11 +742,6 @@ function ScreenView({ s, active }: { s: Screen; active?: string }) {
           <p className="mt-[5px] text-[15px] font-normal leading-none text-[#141a4a] lg:text-[16px]">Admin / FY 2026–27 / Ghaziabad {viewScope ?? "· Assigned scope"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-[10px] lg:ml-auto lg:flex-nowrap">
-          {s.demo && (
-            <span className="inline-flex h-[28px] shrink-0 items-center rounded-[6px] border border-[#e8cf99] bg-[#fdf1d6] px-[10px] text-[12px] font-bold tracking-[0.3px] text-[#8a5300]">
-              DEMO DATA
-            </span>
-          )}
           {!viewSnapshot && !s.plain && (
             <NativeSelect
               label="Department scope"
