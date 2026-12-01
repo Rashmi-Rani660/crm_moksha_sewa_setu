@@ -198,7 +198,7 @@ export default function FinanceRecordModal({
           <button type="button" disabled={!editable} className={primary} onClick={() => open("reconcile", { settledOn: today(), fundId: text(at(d, "suggestedFund.id"), "") })}>Match with bank</button>
         )}
         {state !== "EXCEPTION" && state !== "REVERSED" && (
-          <button type="button" disabled={!editable} className={outline} onClick={() => open("exception", { kind: "UNMATCHED" })}>Flag exception</button>
+          <button type="button" disabled={!editable} className={outline} onClick={() => open("exception", { kind: state === "MATCHED" ? "REFUND_REVIEW" : "UNMATCHED" })}>{state === "MATCHED" ? "Flag for refund review" : "Flag exception"}</button>
         )}
         {state === "EXCEPTION" && <button type="button" disabled={!editable} className={outline} onClick={() => open("clear")}>Clear exception</button>}
         {at(recon, "refundedAfterPosting") === true && <button type="button" disabled={!can("finance.approve")} className={outline} onClick={() => open("reverse")}>Reverse posting</button>}
@@ -322,7 +322,7 @@ export default function FinanceRecordModal({
           <>
             <Label label="Exception type">
               <select className={field} value={v.kind ?? "UNMATCHED"} onChange={set("kind")}>
-                {["UNMATCHED", "AMOUNT_MISMATCH", "REFUND_REVIEW", "DUPLICATE", "OTHER"].map((k) => <option key={k} value={k}>{humanize(k)}</option>)}
+                {(text(at(d, "reconciliation.state"), "") === "MATCHED" ? ["REFUND_REVIEW"] : ["UNMATCHED", "AMOUNT_MISMATCH", "REFUND_REVIEW", "DUPLICATE", "OTHER"]).map((k) => <option key={k} value={k}>{humanize(k)}</option>)}
               </select>
             </Label>
             {reasonBox("Note (at least 5 characters)")}
