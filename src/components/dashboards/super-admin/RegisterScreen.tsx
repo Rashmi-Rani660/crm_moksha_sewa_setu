@@ -8,7 +8,7 @@
  *
  * Sizes are design pixels (reference images × 1.17) on the Super Admin
  * canvas; below `lg` the blocks stack and wide tables scroll sideways.
- * All figures are demo data; the action buttons get wired once the APIs exist.
+ * Figures come from the screen's hook (see the `wired` spec); the spec values are only the layout.
  */
 
 import { useState, type ReactNode } from "react";
@@ -20,7 +20,7 @@ import { screenPicker, type ScreenCode } from "@/components/dashboards/super-adm
 /* ---------------------------------- types ---------------------------------- */
 
 export type KpiTone = "blue" | "green" | "orange" | "purple" | "red";
-export type Kpi = { value: string; label: string; tone?: KpiTone };
+export type Kpi = { value: string; label: string; tone?: KpiTone; /** small line under the label */ sub?: string };
 
 /** Table column: `w` = width in the design (px of the reference image). */
 export type Column = { label: string; w: number; align?: "right"; pill?: boolean };
@@ -216,7 +216,7 @@ export default function RegisterScreen({
                 <div className="min-w-0">
                   <p className={`whitespace-nowrap text-[24px] font-medium leading-none tracking-[-0.3px] ${ink}`}>{k.value}</p>
                   <p className={`mt-[3px] truncate text-[16px] leading-[16px] ${ink}`}>{k.label}</p>
-                  <p className="truncate text-[14.2px] leading-[14px] text-[#4a5468]">Demo snapshot</p>
+                  <p className="truncate text-[14.2px] leading-[14px] text-[#4a5468]">{k.sub ?? "Live data"}</p>
                 </div>
               </div>
             );

@@ -55,56 +55,89 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
   let wired: ScreenSpec = spec;
 
   if (spec.code === "SA-039") {
-    const net = s ? Number(s.donationsFy ?? s.income ?? 0) - Number(s.expensesFy ?? s.expenses ?? 0) : undefined;
+    // GET /finance/summary: { fy, donations: donationSummary, income, expensesPaid, incomeLessExpenses, expenses: {submitted, awaitingPayment, …}, budgets, queue }
+    const fy = text(s?.fy, "");
+    const sub = fy ? `Live · FY ${fy}` : "Live data";
+    const pendingAmt = Number(at(s, "expenses.submitted.amount") ?? 0) + Number(at(s, "expenses.awaitingPayment.amount") ?? 0);
+    const pendingCount = Number(at(s, "expenses.submitted.count") ?? 0) + Number(at(s, "expenses.awaitingPayment.count") ?? 0);
+    const reconDue = at(s, "donations.reconciliationDue");
+    const queue = records(s?.queue);
+    const restricted = fundRows.filter((f) => f.restricted === true).length;
+    const available = fundRows.reduce((a, f) => a + Number(f.balance ?? 0), 0);
+    const budgetTotal = Number(at(s, "budgets.budget") ?? 0);
+    const budgetSpent = Number(at(s, "budgets.posted") ?? 0);
     wired = {
       ...spec,
       kpis: [
-        { ...spec.kpis[0], value: s ? money(s.donationsFy ?? s.income) : EMPTY },
-        { ...spec.kpis[1], value: s ? money(s.expensesFy ?? s.expenses) : EMPTY },
-        { ...spec.kpis[2], value: net !== undefined ? money(net) : EMPTY },
-        { ...spec.kpis[3], value: s ? money(s.pendingApprovalAmount ?? s.pendingExpensesAmount) : EMPTY },
-        { ...spec.kpis[4], value: count(ds?.unmatched ?? s?.reconciliationDue) },
-        { ...spec.kpis[5], value: count(s?.syncFailures ?? 0) },
+        { ...spec.kpis[0], value: s ? money(at(s, "donations.donationsThisYear") ?? 0) : EMPTY, sub: `${count(at(s, "donations.donationCountThisYear"))} successful donations` },
+        { ...spec.kpis[1], value: s ? money(s.expensesPaid ?? 0) : EMPTY, sub: "Paid this FY" },
+        { ...spec.kpis[2], value: s && s.incomeLessExpenses !== null && s.incomeLessExpenses !== undefined ? money(s.incomeLessExpenses) : EMPTY, sub },
+        { ...spec.kpis[3], value: s ? money(pendingAmt) : EMPTY, sub: `${count(pendingCount)} expense(s)` },
+        { ...spec.kpis[4], value: s ? count(reconDue) : EMPTY, sub: "Donations to match" },
+        { ...spec.kpis[5], value: s ? count(at(s, "donations.openExceptions") ?? 0) : EMPTY, label: "Open exceptions", sub: "Settlement issues" },
       ],
       register: {
         ...spec.register,
-        rows: expRows.map((e) => [
-          text(e.expenseNo ?? e.reference ?? e.id),
-          text(e.category ?? e.purpose),
-          money(e.amount),
-          text(at(e, "claimant.name") ?? at(e, "createdBy.name")),
-          humanize(text(e.reviewType ?? "Maker-checker", "")),
-          humanize(text(e.status, "")),
+        rows: queue.map((q) => [
+          text(q.reference ?? q.id),
+          humanize(text(q.category, "")),
+          q.amount === null || q.amount === undefined ? EMPTY : money(q.amount),
+          text(q.owner, EMPTY),
+          humanize(text(q.review, "")),
+          humanize(text(q.status, "")),
         ]),
+      },
+      side: {
+        ...spec.side,
+        rows: [
+          ["Offline / cash donations", `${count(at(s, "donations.offlineDonationsThisYear") ?? 0)} this FY`],
+          ["Accounting sync", "Not connected"],
+          ["Restricted funds", fundRows.length ? `${count(restricted)} of ${count(fundRows.length)} funds` : EMPTY],
+          ["Available funds", fundRows.length ? money(available) : EMPTY],
+          ["Self-approval", "Blocked"],
+          ["Financial year", fy || EMPTY],
+        ],
       },
       lower: spec.lower.kind === "flow5" ? {
         ...spec.lower,
         rows: [
-          ["Pending expense approvals", s ? money(s.pendingApprovalAmount ?? s.pendingExpensesAmount) : EMPTY],
-          ["Unmatched transactions", count(ds?.unmatched ?? s?.reconciliationDue)],
+          ["Pending expense approvals", s ? `${money(pendingAmt)} · ${count(pendingCount)}` : EMPTY],
+          ["Unmatched transactions", s ? count(reconDue) : EMPTY],
         ],
       } : spec.lower,
+      safeguards: spec.safeguards
+        ? {
+            ...spec.safeguards,
+            rows: [
+              ["Pending expense approvals", s ? money(pendingAmt) : EMPTY],
+              ["Unmatched transactions", s ? count(reconDue) : EMPTY],
+              ["Receipts pending", s ? count(at(s, "donations.receiptsPending") ?? 0) : EMPTY],
+              ["Budget utilisation", budgetTotal ? `${Math.round((budgetSpent / budgetTotal) * 100)}% of ${money(budgetTotal)}` : "No approved budget"],
+            ],
+          }
+        : spec.safeguards,
     };
   } else if (spec.code === "SA-040") {
+    // GET /finance/donations/summary: { fy, donationsThisYear, donationCountThisYear, newDonorsThisYear, reconciliationDue, receiptsPending, openExceptions, refundsToReverse, offlineDonationsThisYear }
     wired = {
       ...spec,
       kpis: [
-        { ...spec.kpis[0], value: ds ? money(ds.totalAmount ?? ds.donationsFy) : EMPTY },
-        { ...spec.kpis[1], value: count(records(donors.data).length || ds?.totalDonors) },
-        { ...spec.kpis[2], value: count(ds?.unmatched) },
-        { ...spec.kpis[3], value: count(ds?.receiptPending) },
-        { ...spec.kpis[4], value: count(ds?.exceptions ?? ds?.refundReview) },
-        { ...spec.kpis[5], value: count(ds?.cashCount ?? 0) },
+        { ...spec.kpis[0], value: ds ? money(ds.donationsThisYear ?? 0) : EMPTY, sub: `${count(ds?.donationCountThisYear)} successful · FY ${text(ds?.fy, "")}` },
+        { ...spec.kpis[1], value: count(records(donors.data).length), sub: `${count(ds?.newDonorsThisYear)} new this FY` },
+        { ...spec.kpis[2], value: count(ds?.reconciliationDue), sub: "To match with bank" },
+        { ...spec.kpis[3], value: count(ds?.receiptsPending), sub: "Successful, no receipt" },
+        { ...spec.kpis[4], value: count(ds?.openExceptions), sub: `${count(ds?.refundsToReverse)} refund(s) to reverse` },
+        { ...spec.kpis[5], value: count(ds?.offlineDonationsThisYear ?? 0), sub: "Offline this FY" },
       ],
       register: {
         ...spec.register,
         rows: donRows.map((d) => [
-          text(d.donationNo ?? d.receiptNo ?? d.id),
-          text(at(d, "donor.name") ?? d.donorName ?? "Anonymous"),
-          humanize(text(d.channel ?? d.method, "")),
+          `${shortDateTime(text(d.createdAt, ""))}`,
+          at(d, "donor.anonymous") === true ? "Anonymous" : text(at(d, "donor.name"), EMPTY),
+          `${humanize(text(d.cause, ""))} · ${humanize(text(d.type, ""))}`,
           money(d.amount),
-          text(d.receiptNo ?? (d.receiptIssued ? "Issued" : "Pending")),
-          humanize(text(d.reconciliationStatus ?? d.status, "")),
+          text(at(d, "receipt.receiptNo") ?? humanize(text(d.receiptState, ""))),
+          `${humanize(text(d.status, ""))} · ${humanize(text(at(d, "reconciliation.state"), ""))}`,
         ]),
       },
     };
@@ -113,34 +146,34 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
     wired = {
       ...spec,
       kpis: [
-        { ...spec.kpis[0], value: count(ds?.receiptsIssued) },
-        { ...spec.kpis[1], value: ds ? money(ds.settledAmount ?? ds.totalAmount) : EMPTY },
-        { ...spec.kpis[2], value: count(ds?.unmatched) },
-        { ...spec.kpis[3], value: count(ds?.receiptPending) },
-        { ...spec.kpis[4], value: count(ds?.refundReview ?? ds?.exceptions) },
-        { ...spec.kpis[5], value: ds?.lastSyncAt ? shortDateTime(text(ds.lastSyncAt, "")) : EMPTY },
+        { ...spec.kpis[0], value: count(donRows.filter((d) => at(d, "receipt.receiptNo")).length), sub: "Receipts issued (listed)" },
+        { ...spec.kpis[1], value: ds ? money(ds.donationsThisYear ?? 0) : EMPTY, sub: `FY ${text(ds?.fy, "")}` },
+        { ...spec.kpis[2], value: count(ds?.reconciliationDue), sub: "To match with bank" },
+        { ...spec.kpis[3], value: count(ds?.receiptsPending), sub: "Successful, no receipt" },
+        { ...spec.kpis[4], value: count(ds?.refundsToReverse ?? ds?.openExceptions), sub: "Refunds / exceptions" },
+        { ...spec.kpis[5], value: count(ds?.openExceptions), label: "Open exceptions", sub: "Settlement issues" },
       ],
       register: {
         ...spec.register,
         rows: donRows.map((d) => [
-          text(d.donationNo ?? d.transactionRef ?? d.id),
-          humanize(text(d.channel ?? d.method, "")),
+          `${text(at(d, "donor.name"), "Donor")} · ${shortDateTime(text(d.createdAt, ""))}`,
+          humanize(text(d.type, "")),
           money(d.amount),
-          humanize(text(d.reconciliationStatus ?? "Pending", "")),
-          text(d.receiptNo ?? "Pending"),
+          humanize(text(at(d, "reconciliation.state"), "Unreviewed")),
+          text(at(d, "receipt.receiptNo") ?? humanize(text(d.receiptState, ""))),
           humanize(text(d.status, "")),
         ]),
       },
       side: {
         ...spec.side,
-        title: sel ? `Reconciliation · ${text(sel.donationNo ?? sel.id)}` : spec.side.title,
+        title: sel ? `Reconciliation · ${text(at(sel, "receipt.receiptNo") ?? at(sel, "donor.name"))}` : spec.side.title,
       },
       lower: spec.lower.kind === "list" ? {
         ...spec.lower,
         rows: [
-          ["Unmatched settlements", count(ds?.unmatched)],
-          ["Receipts pending", count(ds?.receiptPending)],
-          ["Refund under review", count(ds?.refundReview ?? ds?.exceptions)],
+          ["Unmatched settlements", count(ds?.reconciliationDue)],
+          ["Receipts pending", count(ds?.receiptsPending)],
+          ["Refund under review", count(ds?.refundsToReverse ?? ds?.openExceptions)],
         ],
       } : spec.lower,
     };
