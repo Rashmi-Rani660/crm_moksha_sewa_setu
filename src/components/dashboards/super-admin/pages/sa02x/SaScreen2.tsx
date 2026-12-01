@@ -28,6 +28,8 @@ import { useDslData } from "@/lib/crm/useDslData";
 import { useScreenActions } from "@/lib/crm/useScreenActions";
 import { bindResourceScreen } from "@/lib/crm/bindScreens";
 import { useEntityTab } from "@/lib/crm/useResource";
+import VolunteerPanel, { VolunteerCreateModal } from "@/components/dashboards/super-admin/VolunteerPanel";
+import { text as textOf } from "@/lib/crm/data";
 
 /* ---------------------------------- helpers --------------------------------- */
 
@@ -172,7 +174,26 @@ export default function SaScreen2({ id }: { id: string }) {
   const [selected, setSelected] = useState(original.main.selected ?? 0);
   const [reply, setReply] = useState("");
   const live = useDslData(id, tab, "", selected, notice.show);
-  const actions = useScreenActions(live, notice.show);
+  const baseActions = useScreenActions(live, notice.show);
+  // SA-022: volunteers open in the full volunteer panel (onboarding, app account, assignments,
+  // hours) instead of one-line prompts; registering uses a proper form.
+  const isVolunteers = id === "SA-022" && live.enabled;
+  const [volunteerId, setVolunteerId] = useState<string | null>(null);
+  const [registering, setRegistering] = useState(false);
+  const selectedVolunteer = () => textOf(live.selectedRecord?.id, "") || textOf(live.rows[selected]?.id, "");
+  const actions = {
+    ...baseActions,
+    act: (label: string) => {
+      if (isVolunteers && label === "Register volunteer") return setRegistering(true);
+      if (isVolunteers && /^(Review verification|Assign task|Review volunteer|View details|Review selected)$/.test(label)) {
+        const vid = selectedVolunteer();
+        if (vid) setVolunteerId(vid);
+        else notice.show("Select a volunteer in the list first.");
+        return;
+      }
+      return baseActions.act(label);
+    },
+  };
   const s = bindResourceScreen(original, live);
   const tabIndex = s.tabs.indexOf(tab);
   const view = tabIndex > 0 ? s.tabViews[tabIndex - 1] : undefined;
@@ -260,7 +281,7 @@ export default function SaScreen2({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-[10px] lg:ml-auto lg:flex-nowrap">
-          <span className="flex h-[30px] shrink-0 items-center rounded-[7px] border border-[#ecd48a] bg-[#fff4d1] px-[12px] pt-px text-[15.5px] font-medium tracking-[0.2px] text-[#8a5300]">DEMO DATA</span>
+          {!live.enabled && <span className="flex h-[30px] shrink-0 items-center rounded-[7px] border border-[#ecd48a] bg-[#fff4d1] px-[12px] pt-px text-[15.5px] font-medium tracking-[0.2px] text-[#8a5300]">DEMO DATA</span>}
           <ScreenSwitch current={s.id} screens={sectionScreens(s.active)} />
         </div>
       </div>
@@ -268,7 +289,7 @@ export default function SaScreen2({ id }: { id: string }) {
       {/* KPI tiles */}
       <div className="grid grid-cols-2 gap-[10px] sm:grid-cols-3 lg:h-[78px] lg:grid-cols-6 [&_div]:!font-normal [&_p]:!font-normal">
         {s.kpis.map((k) => (
-          <KpiTile key={k.label} tone={k.tone} icon={k.icon} value={k.value} label={k.label} sub="Demo snapshot" />
+          <KpiTile key={k.label} tone={k.tone} icon={k.icon} value={k.value} label={k.label} sub={live.enabled ? "Live data" : "Demo snapshot"} />
         ))}
       </div>
 
@@ -280,7 +301,11 @@ export default function SaScreen2({ id }: { id: string }) {
             <DataTable t={view.table} />
           ) : (
             <div className="flex h-full flex-col gap-[10px]">
-              <DataTable t={s.main.table} selected={selected} onSelect={(index) => { setSelected(index);if (live.enabled) live.chooseIndex(index); }} />
+              <DataTable t={s.main.table} selected={selected} onSelect={(index) => {
+                setSelected(index);
+                if (live.enabled) live.chooseIndex(index);
+                if (isVolunteers && textOf(live.rows[index]?.id, "")) setVolunteerId(textOf(live.rows[index]?.id, ""));
+              }} />
               <Buttons act={live.enabled ? actions.act : undefined} canAct={live.enabled ? actions.canAct : undefined} actions={s.main.actions} notice={notice.show} />
               {s.main.nested && (
                 <section className="rounded-[10px] border border-[#e1e5ee] bg-white px-[10px] pb-[6px] pt-[8px]">
@@ -301,6 +326,18 @@ export default function SaScreen2({ id }: { id: string }) {
         {s.bottom.rows && <Lines rows={s.bottom.rows} row={row} />}
         {s.bottom.table && <DataTable t={s.bottom.table} compact />}
       </Panel>
+      {volunteerId && <VolunteerPanel id={volunteerId} show={notice.show} onClose={() => setVolunteerId(null)} onChanged={() => live.reload?.()} />}
+      {registering && (
+        <VolunteerCreateModal
+          show={notice.show}
+          onClose={() => setRegistering(false)}
+          onCreated={(newId) => {
+            setRegistering(false);
+            live.reload?.();
+            setVolunteerId(newId);
+          }}
+        />
+      )}
       {notice.node}
     </SuperAdminFrame>
   );
