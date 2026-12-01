@@ -16,6 +16,18 @@ const rupeesIn = (promptText: string): number | null => {
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 };
 
+/** One row of the SA-039 financial control queue (expense, budget or website donation). */
+export function financeQueueRow(q: CrmRecord): string[] {
+  return [
+    text(q.reference ?? q.id),
+    humanize(text(q.category, "")),
+    q.amount === null || q.amount === undefined ? EMPTY : money(q.amount),
+    text(q.owner, EMPTY),
+    humanize(text(q.review, "")),
+    humanize(text(q.status, "")),
+  ];
+}
+
 export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) {
   const { can } = useCrmAccess();
   const mutation = useCrmMutation(show);
@@ -78,14 +90,9 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
       ],
       register: {
         ...spec.register,
-        rows: queue.map((q) => [
-          text(q.reference ?? q.id),
-          humanize(text(q.category, "")),
-          q.amount === null || q.amount === undefined ? EMPTY : money(q.amount),
-          text(q.owner, EMPTY),
-          humanize(text(q.review, "")),
-          humanize(text(q.status, "")),
-        ]),
+        rows: queue.map(financeQueueRow),
+        keys: queue.map((q) => `${text(q.kind, "")}:${text(q.id, "")}`),
+        empty: summary.loading ? "Loading…" : "Nothing waiting: no expenses, budgets or donations need review.",
       },
       side: {
         ...spec.side,
@@ -335,6 +342,12 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
     };
   }
 
+  // Record id per register row, so a click opens that exact record (FinanceRecordModal).
+  const keyed = (kind: string, rows: CrmRecord[]) => rows.map((r) => `${kind}:${text(r.id, "")}`);
+  if (spec.code === "SA-040" || spec.code === "SA-041") wired = { ...wired, register: { ...wired.register, keys: keyed("DONATION", donRows), empty: donations.loading ? "Loading…" : "No donations yet." } };
+  else if (spec.code === "SA-042") wired = { ...wired, register: { ...wired.register, keys: keyed("EXPENSE", expRows), empty: expenses.loading ? "Loading…" : "No expense claims yet." } };
+  else if (spec.code === "SA-043") wired = { ...wired, register: { ...wired.register, keys: keyed("BUDGET", budRows), empty: budgets.loading ? "Loading…" : "No budgets yet." } };
+
   async function onAction(action: string) {
     if (mutation.busy) return;
     if (spec.code === "SA-041") {
@@ -435,5 +448,5 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
     reloadAll();
   }
 
-  return { wired, selectedIndex, setSelectedIndex, onAction, mutation, canView };
+  return { wired, selectedIndex, setSelectedIndex, onAction, mutation, canView, summary: s, reloadAll, can };
 }

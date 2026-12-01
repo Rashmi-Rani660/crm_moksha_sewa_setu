@@ -74,24 +74,24 @@ export const screenPicker1120 = [
   { code: "SA-020", title: "SLA & Escalation Management", href: saRoutes.sla , section: "case-workflow" },
 ] as const;
 
-/** SA-041 … SA-050 screens; the picker lists only the screens of the open section (finance / ai). */
+/** Screen switcher: the picker lists only the screens of the open sidebar section (communication / finance / ai / training / knowledge). */
 export const screenPicker = [
-  { group: "book-031-040", code: "SA-026", title: "Unified Communication Dashboard", href: `${B}/communication-hub/unified-dashboard` },
-  { group: "book-031-040", code: "SA-027", title: "Official Email Workspace", href: `${B}/communication-hub/email-workspace` },
-  { group: "book-031-040", code: "SA-028", title: "Email Account & Assignment Management", href: `${B}/communication-hub/email-accounts` },
-  { group: "book-031-040", code: "SA-029", title: "WhatsApp Business Desk", href: `${B}/communication-hub/whatsapp-desk` },
-  { group: "book-031-040", code: "SA-030", title: "WhatsApp Assignment & Chat Monitoring", href: `${B}/communication-hub/whatsapp-monitoring` },
-  { group: "book-031-040", code: "SA-031", title: "AI Inbound Calling Centre", href: saRoutes.inboundCall },
-  { group: "book-031-040", code: "SA-032", title: "AI Outbound Calling Centre", href: saRoutes.outboundCall },
-  { group: "book-031-040", code: "SA-033", title: "Call Recordings, Transcripts & History", href: saRoutes.callRecordings },
-  { group: "book-031-040", code: "SA-034", title: "AI Chatbot Management", href: saRoutes.chatbotManagement },
-  { group: "book-031-040", code: "SA-035", title: "Outgoing SMS Management", href: saRoutes.outgoingSms },
-  { group: "book-031-040", code: "SA-036", title: "Social Media & Google Ads Leads", href: saRoutes.socialLeads },
-  { group: "book-031-040", code: "SA-037", title: "Internal Team Workspace", href: saRoutes.teamWorkspace },
-  { group: "book-031-040", code: "SA-038", title: "Calendar & Meetings", href: saRoutes.calendarMeetings },
-  { group: "book-031-040", code: "SA-052", title: "Notification & Communication Templates", href: saRoutes.communicationTemplates },
-  { group: "book-031-040", code: "SA-039", title: "Finance Command Centre", href: saRoutes.financeCommand },
-  { group: "book-031-040", code: "SA-040", title: "Donations & Donor Management", href: saRoutes.donorManagement },
+  { group: "communication", code: "SA-026", title: "Unified Communication Dashboard", href: `${B}/communication-hub/unified-dashboard` },
+  { group: "communication", code: "SA-027", title: "Official Email Workspace", href: `${B}/communication-hub/email-workspace` },
+  { group: "communication", code: "SA-028", title: "Email Account & Assignment Management", href: `${B}/communication-hub/email-accounts` },
+  { group: "communication", code: "SA-029", title: "WhatsApp Business Desk", href: `${B}/communication-hub/whatsapp-desk` },
+  { group: "communication", code: "SA-030", title: "WhatsApp Assignment & Chat Monitoring", href: `${B}/communication-hub/whatsapp-monitoring` },
+  { group: "communication", code: "SA-031", title: "AI Inbound Calling Centre", href: saRoutes.inboundCall },
+  { group: "communication", code: "SA-032", title: "AI Outbound Calling Centre", href: saRoutes.outboundCall },
+  { group: "communication", code: "SA-033", title: "Call Recordings, Transcripts & History", href: saRoutes.callRecordings },
+  { group: "communication", code: "SA-034", title: "AI Chatbot Management", href: saRoutes.chatbotManagement },
+  { group: "communication", code: "SA-035", title: "Outgoing SMS Management", href: saRoutes.outgoingSms },
+  { group: "communication", code: "SA-036", title: "Social Media & Google Ads Leads", href: saRoutes.socialLeads },
+  { group: "communication", code: "SA-037", title: "Internal Team Workspace", href: saRoutes.teamWorkspace },
+  { group: "communication", code: "SA-038", title: "Calendar & Meetings", href: saRoutes.calendarMeetings },
+  { group: "communication", code: "SA-052", title: "Notification & Communication Templates", href: saRoutes.communicationTemplates },
+  { group: "finance", code: "SA-039", title: "Finance Command Centre", href: saRoutes.financeCommand },
+  { group: "finance", code: "SA-040", title: "Donations & Donor Management", href: saRoutes.donorManagement },
   { group: "finance", code: "SA-041", title: "Donation Receipts & Reconciliation", href: saRoutes.donationReceipts },
   { group: "finance", code: "SA-042", title: "Case Expenses & Reimbursement", href: saRoutes.caseExpenses },
   { group: "finance", code: "SA-043", title: "Financial Approvals & Budget Control", href: saRoutes.budgetControl },
@@ -111,8 +111,8 @@ export const screenPicker = [
   { group: "training", code: "SA-058", title: "Assessment & Certification", href: saRoutes.assessments },
   { group: "training", code: "SA-059", title: "Admin & User Performance", href: saRoutes.performance },
   { group: "training", code: "SA-060", title: "Sewa Excellence & Recognition", href: saRoutes.excellence },
-  { group: "training", code: "SA-061", title: "Knowledge Base & SOP Management", href: `${B}/knowledge-base` },
-  { group: "training", code: "SA-062", title: "Complaints & Grievances", href: `${B}/knowledge-base/complaints` },
+  { group: "knowledge", code: "SA-061", title: "Knowledge Base & SOP Management", href: `${B}/knowledge-base` },
+  { group: "knowledge", code: "SA-062", title: "Complaints & Grievances", href: `${B}/knowledge-base/complaints` },
 ] as const;
 
 export type ScreenCode = (typeof screenPicker)[number]["code"] | string;

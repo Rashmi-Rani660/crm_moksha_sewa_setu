@@ -60,7 +60,7 @@ export function sectionScreens(active: string): readonly { code: string; title: 
     case "sewa-operations":
       return screenPicker1120.filter((s) => s.section === "sewa-operations");
     case "communication-hub":
-      return screenPicker.filter((s) => s.href.startsWith(`${B}/communication-hub`));
+      return screenPicker.filter((s) => s.group === "communication");
     case "backup-recovery":
       return backupScreens;
     case "system-security":

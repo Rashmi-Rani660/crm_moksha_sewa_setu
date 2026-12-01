@@ -55,7 +55,7 @@ export type ScreenSpec = {
   /** Six KPI tiles; icons follow the design order. */
   kpis: [Kpi, Kpi, Kpi, Kpi, Kpi, Kpi];
   tabs: [string, string, string, string, string];
-  register: { title: string; columns: Column[]; rows: string[][]; actions: string[] };
+  register: { title: string; columns: Column[]; rows: string[][]; actions: string[]; /** record id per row (same order as rows) */ keys?: string[]; /** text shown when there are no rows */ empty?: string };
   side: { title: string; rows: KVRow[]; actions?: string[]; button?: string; budget?: Bar };
   lower: { title: string } & Lower;
   safeguards: KVRow[] | { title: string; rows: KVRow[]; actions?: string[] };
@@ -171,7 +171,7 @@ export default function RegisterScreen({
   spec: ScreenSpec;
   onAction?: (action: string, selectedRow?: string[], selectedIndex?: number, tab?: string) => void;
   selectedIndex?: number;
-  onSelectRow?: (index: number) => void;
+  onSelectRow?: (index: number, key?: string) => void;
   onTabChange?: (tab: string) => void;
 }) {
   const [tab, setTab] = useState(spec.tabs[0]);
@@ -182,7 +182,8 @@ export default function RegisterScreen({
   const query = q.trim().toLowerCase();
   const matchedGroup = screenPicker.find((s) => s.code === spec.code)?.group;
   const siblings = matchedGroup ? screenPicker.filter((s) => s.group === matchedGroup) : screenPicker;
-  const rows = query ? register.rows.filter((r) => r.some((c) => c.toLowerCase().includes(query))) : register.rows;
+  const shown = register.rows.map((r, i) => ({ r, key: register.keys?.[i] })).filter(({ r }) => !query || r.some((c) => c.toLowerCase().includes(query)));
+  const rows = shown.map((x) => x.r);
   const activeRow = rows[selectedIndex] ?? rows[0];
   const act = (what: string) => onAction?.(what, activeRow, selectedIndex, tab);
 
@@ -285,7 +286,7 @@ export default function RegisterScreen({
                   {rows.map((r, ri) => (
                     <tr
                       key={`${r[0]}-${ri}`}
-                      onClick={() => onSelectRow?.(ri)}
+                      onClick={() => onSelectRow?.(ri, shown[ri]?.key)}
                       className={`h-[36px] border-b border-[#dce4ee] ${onSelectRow ? "cursor-pointer hover:bg-[#eef2ff]" : ""} ${onSelectRow && ri === selectedIndex ? "bg-[#eef2ff]" : ""}`}
                     >
                       {r.map((cell, ci) => {
@@ -300,7 +301,7 @@ export default function RegisterScreen({
                   ))}
                   {rows.length === 0 && (
                     <tr className="h-[36px] border-b border-[#dce4ee]">
-                      <td colSpan={register.columns.length} className="px-[7px] text-[15.3px] text-[#4a5468]">No records match “{q}”.</td>
+                      <td colSpan={register.columns.length} className="px-[7px] text-[15.3px] text-[#4a5468]">{query ? `No records match “${q}”.` : register.empty ?? "No records yet."}</td>
                     </tr>
                   )}
                 </tbody>
