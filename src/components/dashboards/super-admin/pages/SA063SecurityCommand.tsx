@@ -1,12 +1,13 @@
 "use client";
 
-/** SA-063 — Security Command Centre. Demo data. */
+/** SA-063 — Security Command Centre: live incidents, login-failure trend, posture and the way to lockdown. */
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
-import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { qs, useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { downloadCsv, nowMs } from "@/lib/crm/useRecordActions";
 import { humanize, shortDateTime } from "@/lib/format";
 import {
   Bell,
@@ -26,23 +27,40 @@ import {
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
 
 type TabId = "overview" | "controls" | "alerts" | "history" | "reports";
-type EventStatus = "Investigating" | "Contained" | "Open";
+type EventStatus = "Open" | "Contained" | "Resolved" | "Closed";
+type EventFilter = "All" | EventStatus;
 
 interface SecurityEvent {
   id: string;
   detection: string;
-  severity: "High" | "Critical" | "Medium";
+  severity: "Critical" | "High" | "Medium" | "Low";
   owner: string;
   lastSeen: string;
   status: EventStatus;
 }
 
-const EVENTS: SecurityEvent[] = [
-  { id: "INC-001", detection: "Repeated failed login", severity: "High", owner: "Security Admin", lastSeen: "10:24 AM", status: "Investigating" },
-  { id: "INC-002", detection: "Unrecognised device", severity: "Critical", owner: "Security Admin", lastSeen: "10:18 AM", status: "Contained" },
-  { id: "INC-003", detection: "Export anomaly", severity: "Critical", owner: "Super Admin", lastSeen: "09:45 AM", status: "Investigating" },
-  { id: "INC-004", detection: "Patch review", severity: "Medium", owner: "IT Admin", lastSeen: "09:30 AM", status: "Open" },
-];
+const STATUS_OF: Record<string, EventStatus> = { OPEN: "Open", CONTAINED: "Contained", RESOLVED: "Resolved", CLOSED: "Closed" };
+const FILTER_CYCLE: EventFilter[] = ["All", "Open", "Contained", "Resolved", "Closed"];
+const LOCKDOWN_HREF = "/dashboard/super-admin/system-security/emergency-lockdown";
+type Range = 1 | 7 | 30;
+/** Bucket labels and the bucket of a timestamp for a 1 / 7 / 30-day trend (India time) */
+function buckets(range: Range) {
+  const now = nowMs();
+  const ist = (t: number) => new Date(t + 5.5 * 3_600_000);
+  if (range === 1) {
+    return {
+      labels: ["00–04", "04–08", "08–12", "12–16", "16–20", "20–24"],
+      of: (iso: string) => Math.floor(ist(new Date(iso).getTime()).getUTCHours() / 4),
+    };
+  }
+  const size = range === 7 ? 1 : 5;
+  const n = range === 7 ? 7 : 6;
+  const labels = Array.from({ length: n }, (_, i) => {
+    const d = ist(now - (n - 1 - i) * size * 86_400_000);
+    return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+  });
+  return { labels, of: (iso: string) => n - 1 - Math.floor((now - new Date(iso).getTime()) / (size * 86_400_000)) };
+}
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -52,19 +70,12 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "reports", label: "Reports" },
 ];
 
-const TREND_BARS = [
-  { label: "00–04", value: 0, height: "h-1" },
-  { label: "04–08", value: 1, height: "h-4" },
-  { label: "08–12", value: 3, height: "h-10" },
-  { label: "12–16", value: 2, height: "h-7" },
-  { label: "16–20", value: 1, height: "h-4" },
-  { label: "20–24", value: 1, height: "h-4" },
-];
 
 const STATUS_BADGE: Record<EventStatus, string> = {
-  Investigating: "border border-amber-200 bg-amber-50 text-amber-700",
-  Contained: "border border-emerald-200 bg-emerald-50 text-emerald-700",
-  Open: "border border-sky-200 bg-sky-50 text-sky-700",
+  Open: "border border-rose-200 bg-rose-50 text-rose-700",
+  Contained: "border border-amber-200 bg-amber-50 text-amber-700",
+  Resolved: "border border-sky-200 bg-sky-50 text-sky-700",
+  Closed: "border border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
 export const SECURITY_ROUTES: Record<string, string> = {
@@ -84,31 +95,45 @@ export default function SA063SecurityCommand() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [filter, setFilter] = useState<EventFilter>("All");
+  const [range, setRange] = useState<Range>(1);
+  const failures = useCrmQuery<CrmRecord[]>(
+    can("security.view") ? `/security/login-events${qs({ event: "LOGIN_FAILED", limit: 500, from: new Date(nowMs() - range * 86_400_000).toISOString() })}` : null,
+  );
+  const latestEvent = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/login-events?limit=1" : null);
+  const challenges = useCrmQuery<CrmRecord[]>(can("security.view") ? `/security/login-events${qs({ event: "DEVICE_CHALLENGE_SENT", limit: 200, from: new Date(nowMs() - 86_400_000).toISOString() })}` : null);
+  const pendingExports = useCrmQuery<CrmRecord[]>(can("reports.view") ? "/exports?status=PENDING_APPROVAL&limit=100" : null);
+  const readiness = useCrmQuery<CrmRecord>(can("backup.view") ? "/backup/dr/readiness" : null);
 
   const liveEvents: SecurityEvent[] = records(incidents.data).map((i) => {
-    const st = humanize(text(i.status, ""));
-    const sev = humanize(text(i.severity ?? "Medium", ""));
+    const sev = text(i.severity, "");
     return {
       id: text(i.incidentNo ?? i.id),
-      detection: text(i.title ?? i.source ?? i.summary),
-      severity: /critical/i.test(sev) ? "Critical" : /high/i.test(sev) ? "High" : "Medium",
-      owner: text(i.ownerName ?? "Security Admin"),
-      lastSeen: shortDateTime(text(i.detectedAt ?? i.createdAt, "")),
-      status: /contained|closed/i.test(st) ? "Contained" : /investigat/i.test(st) ? "Investigating" : "Open",
+      detection: text(i.title),
+      severity: sev === "CRITICAL" ? "Critical" : sev === "HIGH" ? "High" : sev === "LOW" ? "Low" : "Medium",
+      owner: i.ownerId ? "Assigned" : "Unassigned",
+      lastSeen: shortDateTime(text(records(i.log).at(-1)?.at ?? i.createdAt, "")),
+      status: STATUS_OF[text(i.status, "")] ?? "Open",
     };
   });
 
   const q = search.trim().toLowerCase();
-  const filtered = !q
-    ? liveEvents
-    : liveEvents.filter(
-        (r) =>
-          r.id.toLowerCase().includes(q) ||
-          r.detection.toLowerCase().includes(q) ||
-          r.severity.toLowerCase().includes(q) ||
-          r.owner.toLowerCase().includes(q),
-      );
+  const filtered = liveEvents.filter(
+    (r) =>
+      (filter === "All" || r.status === filter) &&
+      (!q || r.id.toLowerCase().includes(q) || r.detection.toLowerCase().includes(q) || r.severity.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q)),
+  );
   const s = summary.data;
+  const b = buckets(range);
+  const trend = b.labels.map((label, i) => ({ label, value: records(failures.data).filter((e) => b.of(text(e.at, "")) === i).length }));
+  const trendMax = Math.max(1, ...trend.map((t) => t.value));
+  const trendTotal = trend.reduce((n, t) => n + t.value, 0);
+  const lastTelemetry = records(latestEvent.data)[0];
+  const lastBackupAt = text(at(readiness.data, "backup.lastSuccessfulAt"), "");
+  const drill = (readiness.data?.lastDrill ?? null) as CrmRecord | null;
+  const cycleFilter = () => setFilter((f) => FILTER_CYCLE[(FILTER_CYCLE.indexOf(f) + 1) % FILTER_CYCLE.length]);
+  const exportQueue = () =>
+    downloadCsv(`security-events-${new Date().toISOString().slice(0, 10)}`, ["Event", "Detection", "Severity", "Owner", "Last activity", "Status"], filtered.map((r) => [r.id, r.detection, r.severity, r.owner, r.lastSeen, r.status]));
 
   return (
     <SuperAdminFrame active="system-security">
@@ -124,12 +149,12 @@ export default function SA063SecurityCommand() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="red" value={count(s?.criticalAlerts ?? liveEvents.filter((e) => e.severity === "Critical").length)} label="Critical alerts" sub="Live security" icon={Radio} />
+          <KpiTile tone="red" value={count(s?.criticalIncidents)} label="Critical incidents" sub="Live security" icon={Radio} />
           <KpiTile tone="green" value={count(s?.activeSessions)} label="Active sessions" sub="Live security" icon={Bell} />
           <KpiTile tone="orange" value={count(s?.failedLogins24h)} label="Failed logins · 24h" sub="Live security" icon={CircleCheck} />
-          <KpiTile tone="purple" value={s?.mfaCoveragePercent != null ? `${text(s.mfaCoveragePercent)}%` : "100%"} label="MFA coverage" sub="Enforced" icon={UsersRound} />
-          <KpiTile tone="blue" value={count(s?.pendingExports)} label="Export review" sub="Live security" icon={Network} />
-          <KpiTile tone="green" value={count(s?.openIncidents ?? liveEvents.length)} label="Open incidents" sub="Live security" icon={Radio} />
+          <KpiTile tone="purple" value={count(s?.lockedAccounts)} label="Locked accounts" sub="Too many failures" icon={UsersRound} />
+          <KpiTile tone="blue" value={pendingExports.data ? count(records(pendingExports.data).length) : EMPTY} label="Export review" sub="Live security" icon={Network} />
+          <KpiTile tone="green" value={count(s?.openIncidents)} label="Open incidents" sub="Live security" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">
@@ -163,8 +188,8 @@ export default function SA063SecurityCommand() {
                     placeholder="Search records..."
                     className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                   />
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Filter</button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Export</button>
+                  <button type="button" onClick={cycleFilter} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Filter: {filter}</button>
+                  <button type="button" onClick={exportQueue} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Export</button>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -206,7 +231,7 @@ export default function SA063SecurityCommand() {
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <PrimaryButton onClick={() => router.push("/dashboard/super-admin/system-security/incidents")}>Review incident</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={() => router.push(LOCKDOWN_HREF)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
                     Open emergency controls
                   </button>
                   <button
@@ -220,28 +245,28 @@ export default function SA063SecurityCommand() {
               </div>
             </Panel>
 
-            <Panel title="Security event trend · last 24 hours">
+            <Panel title={`Failed logins · last ${range === 1 ? "24 hours" : `${range} days`}`}>
               <div className="space-y-2">
                 <p className="text-[15px] font-medium text-slate-500">
-                  Illustrative failed logins by 4-hour interval · total 8
+                  Failed logins by {range === 1 ? "4-hour interval" : range === 7 ? "day" : "5-day period"} · total {trendTotal}
                 </p>
-                <div className="grid grid-cols-6 items-end gap-3 pt-1">
-                  {TREND_BARS.map((bar) => (
+                <div className={`grid ${trend.length === 7 ? "grid-cols-7" : "grid-cols-6"} items-end gap-3 pt-1`}>
+                  {trend.map((bar) => (
                     <div key={bar.label} className="flex flex-col items-center gap-1">
                       <span className="text-[15px] font-semibold text-slate-700">{bar.value}</span>
-                      <div className={`w-full rounded-t-md bg-blue-600 ${bar.height}`} />
+                      <div className="w-full rounded-t-md bg-blue-600" style={{ height: `${Math.max(3, Math.round((bar.value / trendMax) * 40))}px` }} />
                       <span className="text-[15px] text-slate-500">{bar.label}</span>
                     </div>
                   ))}
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[15px]">
                   <span className="text-slate-600">Critical alerts</span>
-                  <span className="font-semibold text-slate-800">02 · immediate review</span>
+                  <span className="font-semibold text-slate-800">{count(s?.criticalIncidents)} · immediate review</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <PrimaryButton>View 7 days</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
-                    View 30 days
+                  <PrimaryButton onClick={() => setRange(range === 7 ? 1 : 7)}>{range === 7 ? "View 24 hours" : "View 7 days"}</PrimaryButton>
+                  <button type="button" onClick={() => setRange(range === 30 ? 1 : 30)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                    {range === 30 ? "View 24 hours" : "View 30 days"}
                   </button>
                 </div>
               </div>
@@ -254,25 +279,25 @@ export default function SA063SecurityCommand() {
                 <div className="divide-y divide-slate-100 text-[14px]">
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Telemetry last received</span>
-                    <span className="font-semibold text-slate-800">26 Nov · 10:24 AM · demo</span>
+                    <span className="font-semibold text-slate-800">{lastTelemetry ? shortDateTime(text(lastTelemetry.at, "")) : EMPTY}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
-                    <span className="text-slate-500">MFA / active sessions</span>
-                    <span className="font-semibold text-slate-800">Required / 48</span>
+                    <span className="text-slate-500">Locked / active sessions</span>
+                    <span className="font-semibold text-slate-800">{count(s?.lockedAccounts)} / {count(s?.activeSessions)}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
-                    <span className="text-slate-500">Unpatched findings</span>
+                    <span className="text-slate-500">Token reuse · 7 days</span>
                     <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[15px] font-semibold text-amber-700">
-                      01 · review
+                      {count(s?.tokenReuse7d)} · review
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
-                    <span className="text-slate-500">API credentials</span>
-                    <span className="font-semibold text-slate-800">Review expiry</span>
+                    <span className="text-slate-500">Password resets · 24h</span>
+                    <span className="font-semibold text-slate-800">{count(s?.passwordResets24h)}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Backup / restore test</span>
-                    <span className="font-semibold text-slate-800">02:00 AM / Passed · demo</span>
+                    <span className="font-semibold text-slate-800">{lastBackupAt ? shortDateTime(lastBackupAt) : "None"} / {drill ? (drill.met === false ? "Missed" : "Met") : "No drill"}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Break-glass access</span>
@@ -281,7 +306,7 @@ export default function SA063SecurityCommand() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <PrimaryButton onClick={() => router.push("/dashboard/super-admin/system-security/incidents")}>Review incident</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={() => router.push(LOCKDOWN_HREF)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
                     Request lockdown
                   </button>
                 </div>
@@ -296,11 +321,11 @@ export default function SA063SecurityCommand() {
                 <div className="divide-y divide-slate-100 text-[15px]">
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Export review</span>
-                    <span className="font-semibold text-slate-800">03 pending</span>
+                    <span className="font-semibold text-slate-800">{pendingExports.data ? `${count(records(pendingExports.data).length)} pending` : EMPTY}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Device verification</span>
-                    <span className="font-semibold text-slate-800">02 pending</span>
+                    <span className="font-semibold text-slate-800">{challenges.data ? `${count(records(challenges.data).length)} checks · 24h` : EMPTY}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Lockdown</span>

@@ -1,6 +1,6 @@
 "use client";
 
-/** SA-065 — Device & Access Management. Demo data. */
+/** SA-065 — Device & Access Management: trusted devices, device checks, policy and lost devices. */
 
 import { Fragment, useState } from "react";
 import { ArrowRight, Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
@@ -14,7 +14,10 @@ import {
   SuperAdminFrame,
 } from "@/components/dashboards/super-admin/kit";
 import { useSessions } from "@/lib/crm/useSessions";
-import { EMPTY, count, records, text } from "@/lib/crm/data";
+import { authorizedRequest } from "@/lib/api/authorized";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { openReadingWindow, nowMs } from "@/lib/crm/useRecordActions";
+import { EMPTY, count, records, text, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
 
@@ -65,6 +68,66 @@ export default function SA065DeviceManagement() {
   const notice = useNotice();
   const live = useSessions("devices",notice.show);
   const DEVICES: DeviceRecord[] = records(live.list.data).map(row => ({ id: text(row.id),employeeId: text(live.person?.crmId ?? live.profile?.crmId),deviceType: text(row.device),lastVerified: shortDateTime(text(row.firstSeenAt,"")),trustStatus: row.revoked ? "Revoked" : "Trusted",status: row.revoked ? "Revoked" : "Active",source: EMPTY,accessLevel: humanize(text(live.person?.accessLevel ?? live.profile?.accessLevel,"")),verification: EMPTY,mfa: EMPTY,lastSeen: shortDateTime(text(row.lastSeenAt,"")),actionScope: "Device only" }));
+  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") ? `/security/login-events?limit=200&from=${new Date(nowMs() - 7 * 86_400_000).toISOString()}` : null);
+  const eventRows = records(events.data);
+  const ofEvent = (name: string) => eventRows.filter((e) => text(e.event, "") === name);
+  const challenged = ofEvent("DEVICE_CHALLENGE_SENT");
+  const verified = ofEvent("DEVICE_VERIFIED");
+  const denied = ofEvent("DEVICE_DENIED");
+  const revokedCount = records(live.list.data).filter((d) => !!d.revoked).length;
+  const settled = (e: CrmRecord) =>
+    [...verified, ...denied].some((x) => text(x.userId, "") === text(e.userId, "") && text(x.at, "") >= text(e.at, ""));
+  const awaiting = challenged.filter((e) => !settled(e));
+
+  /** View policy: the security settings in force and how new devices are checked */
+  const viewPolicy = async () => {
+    try {
+      const settings = records((await authorizedRequest<CrmRecord[]>("/settings")).data);
+      const val = (key: string) => settings.find((x) => text(x.key, "") === key)?.value;
+      const idle = val("security.session_idle_minutes");
+      const twoFa = val("security.require_2fa_for_admins");
+      const ok = openReadingWindow("Device & access policy", [
+        {
+          heading: "In force",
+          body: [
+            "• A sign-in from a new device is held until the user confirms it with a one-time code (device check).",
+            "• A device the user denies is blocked and the attempt is logged.",
+            `• Idle sessions are signed out after ${idle ?? 60} minutes.`,
+            `• Admins must use an authenticator app: ${twoFa === true ? "yes" : "no"}.`,
+            "• Revoking a device ends its sessions; signing a user out ends all their sessions.",
+          ].join("\n"),
+        },
+        { heading: "Change", body: "The idle timeout and the authenticator rule are changed in Settings (SA-075)." },
+      ]);
+      if (!ok) notice.show("Allow pop-ups to see the policy.");
+    } catch (err) {
+      notice.show(err instanceof Error ? err.message : "The policy could not be loaded.");
+    }
+  };
+  /** Review approvals: device checks of the last 7 days — waiting, confirmed and denied */
+  const reviewApprovals = () => {
+    const line = (e: CrmRecord) => `${shortDateTime(text(e.at, ""))} · ${text(e.mobile, "")} · ${[text(e.device, ""), text(e.browser, "")].filter(Boolean).join(" / ")} · ${text(e.ip, "")}`;
+    const ok = openReadingWindow("Device checks · last 7 days", [
+      { heading: `Waiting for the user (${awaiting.length})`, body: awaiting.map(line).join("\n") || "None." },
+      { heading: `Confirmed (${verified.length}) · denied (${denied.length})`, body: [...verified.map((e) => `✓ ${line(e)}`), ...denied.map((e) => `✗ ${line(e)}`)].join("\n") || "None." },
+    ]);
+    if (!ok) notice.show("Allow pop-ups to see the device checks.");
+  };
+  /** Lost device: revoke the selected device and sign the user out everywhere */
+  const lostDevice = async () => {
+    if (!selected.id) return notice.show("Select the lost device in the register first.");
+    if (!window.confirm(`Report ${selected.deviceType} as lost? The device is revoked${live.own ? "" : " and the user is signed out on every device"}.`)) return;
+    await live.revoke(selected.id);
+    const personId = text(live.person?.id, "");
+    if (!live.own && personId && live.can("security.manage")) {
+      try {
+        await authorizedRequest(`/security/users/${personId}/sign-out`, { method: "POST", body: { reason: `Lost device reported: ${selected.deviceType}` } });
+        notice.show("Device revoked and the user signed out everywhere.");
+      } catch (err) {
+        notice.show(err instanceof Error ? err.message : "The device was revoked, but signing out failed.");
+      }
+    }
+  };
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -97,12 +160,12 @@ export default function SA065DeviceManagement() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value={live.list.data ? count(DEVICES.length) : EMPTY} label="Registered devices" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value={EMPTY} label="Pending verification" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value={EMPTY} label="Blocked" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value={EMPTY} label="Revoked" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value={EMPTY} label="Trusted" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value={EMPTY} label="Policy exceptions" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={live.list.data ? count(DEVICES.length) : EMPTY} label="Registered devices" sub={live.userName} icon={Radio} />
+          <KpiTile tone="green" value={events.data ? count(awaiting.length) : EMPTY} label="Pending verification" sub="Device checks · 7 days" icon={Bell} />
+          <KpiTile tone="orange" value={events.data ? count(denied.length) : EMPTY} label="Blocked" sub="Denied · 7 days" icon={CircleCheck} />
+          <KpiTile tone="purple" value={live.list.data ? count(revokedCount) : EMPTY} label="Revoked" sub={live.userName} icon={UsersRound} />
+          <KpiTile tone="blue" value={live.list.data ? count(DEVICES.length - revokedCount) : EMPTY} label="Trusted" sub={live.userName} icon={Network} />
+          <KpiTile tone="green" value={events.data ? count(verified.length) : EMPTY} label="New devices confirmed" sub="7 days" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">
@@ -176,9 +239,9 @@ export default function SA065DeviceManagement() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.deviceType} ? ${selected.lastSeen}`)}>Review device</PrimaryButton>
+                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.deviceType} · last seen ${selected.lastSeen}`)}>Review device</PrimaryButton>
                   <button type="button" disabled={!live.canRevoke(selected.id)} onClick={() => live.revoke(selected.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Revoke access</button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">View policy</button>
+                  <button type="button" onClick={viewPolicy} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">View policy</button>
                 </div>
               </div>
             </Panel>
@@ -218,8 +281,8 @@ export default function SA065DeviceManagement() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Review approvals</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Lost device</button>
+                  <PrimaryButton onClick={reviewApprovals}>Review approvals</PrimaryButton>
+                  <button type="button" onClick={lostDevice} disabled={!live.canRevoke(selected.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Lost device</button>
                 </div>
               </div>
             </Panel>
@@ -255,7 +318,7 @@ export default function SA065DeviceManagement() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.deviceType} ? ${selected.lastSeen}`)}>Review device</PrimaryButton>
+                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.deviceType} · last seen ${selected.lastSeen}`)}>Review device</PrimaryButton>
                   <button type="button" disabled={!live.canRevoke(selected.id)} onClick={() => live.revoke(selected.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Revoke access</button>
                 </div>
                 <div className="divide-y divide-slate-100 border-t border-slate-100 pt-1 text-[15px]">

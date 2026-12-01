@@ -29,7 +29,7 @@ export function UserFrame({ active, children }: { active?: string; children: Rea
     <DashboardCanvas role="user" active={active} scrollable>
       <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pt-[8px]">
         <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0 lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">{children}</div>
-        <footer className="mt-4 flex flex-col items-center gap-2 border-t border-[#e3e7ef] pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
+        <footer className="mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 lg:bg-white items-center gap-2 border-t border-[#e3e7ef] pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
           <p className="whitespace-nowrap">
             © {siteConfig.copyrightYear} {siteConfig.trust}
             <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />

@@ -57,7 +57,7 @@ export function AdminFrame({ active, children }: { active?: string; children: Re
 
 function AdminFooter() {
   return (
-    <footer className="relative z-10 mt-4 flex flex-col items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-[10px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
+    <footer className="relative z-10 mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-[10px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
       <p className="whitespace-nowrap">
         © {siteConfig.copyrightYear} {siteConfig.trust}
         <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />

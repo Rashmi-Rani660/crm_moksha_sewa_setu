@@ -1,12 +1,13 @@
 "use client";
 
-/** SA-061 — Knowledge Base & SOP Management. Demo data. */
+/** SA-061 — Knowledge Base & SOP Management: the live article register, revisions and publishing. */
 
 import { Fragment, useState } from "react";
-import { useCrmAccess } from "@/lib/api/useCrmAccess";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
-import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
-import { humanize, shortDate } from "@/lib/format";
+import { authorizedRequest } from "@/lib/api/authorized";
+import { qs, useCrmQuery } from "@/lib/api/useCrmQuery";
+import { choose, count, EMPTY, number, records, text, type CrmRecord } from "@/lib/crm/data";
+import { downloadCsv, openReadingWindow, pickTextFile, useRecordActions } from "@/lib/crm/useRecordActions";
+import { humanize, shortDate, shortDateTime } from "@/lib/format";
 import {
   ArrowRight,
   Bell,
@@ -22,6 +23,7 @@ import {
   Panel,
   PrimaryButton,
   SuperAdminFrame,
+  useNotice,
 } from "@/components/dashboards/super-admin/kit";
 import { ScreenSwitch, knowledgeScreens } from "@/components/dashboards/super-admin/screen-switch";
 
@@ -32,7 +34,8 @@ type TabId =
   | "activity"
   | "reports";
 
-type SopStatus = "Approved" | "Review due" | "Draft" | "Retired";
+type SopStatus = "Approved" | "Review due" | "In review" | "Draft" | "Retired";
+type KbFilter = "All" | SopStatus;
 
 interface SopRecord {
   id: string;
@@ -44,100 +47,13 @@ interface SopRecord {
   aiIndexStatus: string;
   nextReview: string;
   previewSteps: string[];
+  /** the API record the actions work on */
+  raw: CrmRecord;
 }
 
-const SOP_RECORDS: SopRecord[] = [
-  {
-    id: "SOP-001",
-    title: "Free cremation eligibility",
-    category: "Operations",
-    version: "v2.1",
-    owner: "Admin 01",
-    status: "Approved",
-    aiIndexStatus: "Approved version indexed",
-    nextReview: "18 Jan 2027 · demo",
-    previewSteps: [
-      "1. Verify beneficiary eligibility and supporting ID.",
-      "2. Confirm centre slot availability and waiver code.",
-      "3. Log approval in case register before dispatch.",
-    ],
-  },
-  {
-    id: "SOP-002",
-    title: "Legal clearance checklist",
-    category: "Compliance",
-    version: "v1.2",
-    owner: "Admin 01",
-    status: "Approved",
-    aiIndexStatus: "Approved version indexed",
-    nextReview: "24 Feb 2027 · demo",
-    previewSteps: [
-      "1. Verify case category and documents.",
-      "2. Obtain applicable legal clearance.",
-      "3. Record approval before dispatch.",
-    ],
-  },
-  {
-    id: "SOP-003",
-    title: "Family communication",
-    category: "Communication",
-    version: "v1.3",
-    owner: "Admin 03",
-    status: "Review due",
-    aiIndexStatus: "Pending review approval",
-    nextReview: "Due now · demo",
-    previewSteps: [
-      "1. Assign primary family liaison within 30 minutes.",
-      "2. Share verified status updates via approved channel.",
-      "3. Record consent and acknowledgment in case log.",
-    ],
-  },
-  {
-    id: "SOP-004",
-    title: "Vehicle handover",
-    category: "Fleet",
-    version: "v1.0",
-    owner: "Admin 02",
-    status: "Approved",
-    aiIndexStatus: "Approved version indexed",
-    nextReview: "10 Mar 2027 · demo",
-    previewSteps: [
-      "1. Complete pre-dispatch vehicle safety inspection.",
-      "2. Verify driver credentials and route manifest.",
-      "3. Capture handover timestamp and odometer reading.",
-    ],
-  },
-  {
-    id: "SOP-005",
-    title: "Volunteer safety",
-    category: "Training",
-    version: "v1.1",
-    owner: "Admin 04",
-    status: "Draft",
-    aiIndexStatus: "Excluded from AI (Draft)",
-    nextReview: "Pending publish · demo",
-    previewSteps: [
-      "1. Ensure PPE kit issuance before field deployment.",
-      "2. Complete site hazard briefing with coordinator.",
-      "3. Report any incident to safety desk immediately.",
-    ],
-  },
-  {
-    id: "SOP-006",
-    title: "Legacy intake process",
-    category: "Operations",
-    version: "v1.0",
-    owner: "Admin 01",
-    status: "Retired",
-    aiIndexStatus: "Excluded from AI (Retired)",
-    nextReview: "Archived · demo",
-    previewSteps: [
-      "1. Superseded by unified digital intake workflow.",
-      "2. Retained for historical audit reference only.",
-      "3. Do not use for active case processing.",
-    ],
-  },
-];
+const FILTER_CYCLE: KbFilter[] = ["All", "Approved", "In review", "Review due", "Draft", "Retired"];
+const KINDS = [{ name: "SOP" }, { name: "GUIDE" }, { name: "FAQ" }, { name: "POLICY" }];
+const AUDIENCES = [{ name: "USER", label: "All staff" }, { name: "ADMIN", label: "Admins and above" }, { name: "SUPER_ADMIN", label: "Super admins only" }];
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -160,45 +76,211 @@ const STATUS_BADGE_CLASS: Record<SopStatus, string> = {
   "Review due": "bg-amber-50 text-amber-700 border border-amber-200",
   Draft: "bg-amber-50 text-amber-700 border border-amber-200",
   Retired: "bg-sky-50 text-sky-700 border border-sky-200",
+  "In review": "bg-sky-50 text-sky-700 border border-sky-200",
 };
 
 export default function SA061KnowledgeBase() {
-  const { can } = useCrmAccess();
+  const notice = useNotice();
+  const act = useRecordActions(notice.show);
+  const { can } = act;
   const kb = useCrmQuery<CrmRecord[]>(can("knowledge_base.view") ? "/knowledge-base?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState<string>("");
+  const [filter, setFilter] = useState<KbFilter>("All");
 
   const liveRecords: SopRecord[] = records(kb.data).map((a) => {
-    const st = humanize(text(a.status, ""));
-    const mappedStatus: SopStatus = /published|approved/i.test(st) ? "Approved" : /retired|archived/i.test(st) ? "Retired" : /draft/i.test(st) ? "Draft" : "Review due";
+    const status = text(a.status, "");
+    const mappedStatus: SopStatus =
+      status === "ARCHIVED" ? "Retired" : status === "IN_REVIEW" ? "In review" : status === "DRAFT" ? "Draft" : a.reviewOverdue === true ? "Review due" : "Approved";
+    const live = number(a.publishedRevision);
     return {
-      id: text(a.articleNo ?? a.code ?? a.id),
+      id: text(a.slug ?? a.id),
       title: text(a.title),
-      category: humanize(text(a.category ?? "Operations", "")),
-      version: `v${text(a.version ?? 1)}`,
-      owner: text(at(a, "author.name") ?? at(a, "owner.name") ?? "Admin"),
+      category: `${humanize(text(a.kind, ""))} · ${humanize(text(a.category, ""))}`,
+      version: `v${text(a.revision ?? 1)}${live !== undefined && live !== number(a.revision) ? ` (live v${live})` : ""}`,
+      owner: AUDIENCES.find((x) => x.name === text(a.audience, ""))?.label ?? humanize(text(a.audience, "")),
       status: mappedStatus,
-      aiIndexStatus: mappedStatus === "Approved" ? "Approved version indexed" : `Excluded from AI (${mappedStatus})`,
+      aiIndexStatus: live !== undefined ? `Used by AI (v${live})` : "Not used by AI (unpublished)",
       nextReview: a.reviewDueAt ? shortDate(text(a.reviewDueAt, "")) : EMPTY,
-      previewSteps: Array.isArray(a.steps) ? a.steps.map(String) : text(a.summary ?? a.body, "").split("\n").filter(Boolean).slice(0, 3),
+      previewSteps: text(a.summary, "") ? [text(a.summary, "")] : [],
+      raw: a,
     };
   });
 
   const q = search.trim().toLowerCase();
-  const filteredRecords = !q
-    ? liveRecords
-    : liveRecords.filter(
-        (r) =>
-          r.id.toLowerCase().includes(q) ||
-          r.title.toLowerCase().includes(q) ||
-          r.category.toLowerCase().includes(q) ||
-          r.owner.toLowerCase().includes(q) ||
-          r.status.toLowerCase().includes(q),
-      );
+  const filteredRecords = liveRecords.filter(
+    (r) =>
+      (filter === "All" || r.status === filter) &&
+      (!q ||
+        r.id.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.owner.toLowerCase().includes(q) ||
+        r.status.toLowerCase().includes(q)),
+  );
 
-  const selectedSop =
-    liveRecords.find((r) => r.id === selectedId) ?? liveRecords[0] ?? { id: EMPTY, title: EMPTY, category: EMPTY, version: EMPTY, owner: EMPTY, status: "Draft" as SopStatus, aiIndexStatus: EMPTY, nextReview: EMPTY, previewSteps: [] };
+  const selectedRow = liveRecords.find((r) => r.id === selectedId) ?? filteredRecords[0] ?? liveRecords[0];
+  const recId = text(selectedRow?.raw.id, "");
+  const detail = useCrmQuery<CrmRecord>(recId ? `/knowledge-base/${recId}` : null);
+  const full = detail.data && text(detail.data.id, "") === recId ? detail.data : undefined;
+  const bodyLines = text(full?.body, "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const selectedSop: SopRecord = selectedRow
+    ? { ...selectedRow, previewSteps: bodyLines.length ? bodyLines.slice(0, 4) : selectedRow.previewSteps }
+    : { id: EMPTY, title: EMPTY, category: EMPTY, version: EMPTY, owner: EMPTY, status: "Draft", aiIndexStatus: EMPTY, nextReview: EMPTY, previewSteps: [], raw: {} };
+  const status = text(selectedRow?.raw.status, "");
+  const history = records(full?.history);
+  const versionChoices = history.map((h) => ({ ...h, name: `v${text(h.revision)} · ${text(h.title)} · ${shortDateTime(text(h.at, ""))}` }));
+
+  /* ---- live side figures ---- */
+  const reviewDue = liveRecords.filter((r) => r.status === "Review due" || r.status === "In review").length;
+  const newRevisionPending = liveRecords.filter(
+    (r) => number(r.raw.publishedRevision) !== undefined && number(r.raw.publishedRevision) !== number(r.raw.revision),
+  ).length;
+
+  /* ---- actions ---- */
+  const canCreate = can("knowledge_base.create") && !act.busy;
+  const canEdit = can("knowledge_base.edit") && !!recId && !act.busy;
+  const failed = (err: unknown, fallback: string) => notice.show(err instanceof Error ? err.message : fallback);
+
+  const cycleFilter = () => setFilter((f) => FILTER_CYCLE[(FILTER_CYCLE.indexOf(f) + 1) % FILTER_CYCLE.length]);
+  const exportRegister = () => {
+    if (!filteredRecords.length) return notice.show("Nothing to export in this view.");
+    downloadCsv(
+      `knowledge-base-${new Date().toISOString().slice(0, 10)}`,
+      ["Document", "Title", "Kind · category", "Version", "Audience", "Status", "AI use", "Next review"],
+      filteredRecords.map((r) => [r.id, r.title, r.category, r.version, r.owner, r.status, r.aiIndexStatus, r.nextReview]),
+    );
+  };
+  const readFile = async () => {
+    try {
+      return await pickTextFile();
+    } catch (err) {
+      failed(err, "The file could not be read.");
+      return undefined;
+    }
+  };
+
+  /** Upload document: a new article drafted from a .txt / .md file */
+  const uploadDocument = async () => {
+    const file = await readFile();
+    if (!file) return;
+    if (file.text.trim().length < 2) return notice.show("The file is empty.");
+    const title = act.ask("Title of the document:", 2, file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "));
+    if (!title) return;
+    const kind = choose(KINDS, "Kind of document");
+    if (!kind) return;
+    const category = act.ask("Category code (e.g. OPERATIONS, CREMATION, FINANCE):", 2, "OPERATIONS")?.toUpperCase().replace(/[^A-Z0-9_]+/g, "_");
+    if (!category) return;
+    const audience = choose(AUDIENCES, "Who can read it", "label");
+    if (!audience) return;
+    const created = await act.post(
+      "/knowledge-base",
+      { title, kind: text(kind.name), category, audience: text(audience.name), body: file.text.slice(0, 50_000) },
+      "Document uploaded as a draft.",
+    );
+    if (created?.slug) setSelectedId(text(created.slug));
+  };
+
+  /** Upload (selected): the file becomes the next revision of the selected article */
+  const uploadRevision = async () => {
+    const version = act.versionOf(selectedRow?.raw);
+    if (version === undefined) return;
+    if (status === "IN_REVIEW") return notice.show("The article is in review. Take it back from review before uploading a new revision.");
+    if (status === "ARCHIVED") return notice.show("Restore the article before uploading a new revision.");
+    const file = await readFile();
+    if (!file) return;
+    await act.post(`/knowledge-base/${recId}`, { version, body: file.text.slice(0, 50_000) }, "New revision saved as a draft.", "PATCH");
+  };
+
+  /** Review version: send the draft revision for Super Admin approval (or take it back) */
+  const reviewVersion = async () => {
+    const version = act.versionOf(selectedRow?.raw);
+    if (version === undefined) return;
+    if (status === "DRAFT") {
+      await act.post(`/knowledge-base/${recId}/submit`, { version }, "Sent for review.");
+      return;
+    }
+    if (status === "IN_REVIEW") {
+      if (window.confirm(`"${selectedSop.title}" is waiting for approval. Take it back from review?`)) {
+        await act.post(`/knowledge-base/${recId}/withdraw`, { version }, "Taken back from review.");
+      }
+      return;
+    }
+    notice.show(status === "PUBLISHED" ? "This version is already published. Upload a new revision to change it." : "Restore the article first.");
+  };
+
+  const openDocument = () => {
+    if (!full) return notice.show("Select a document and wait for it to load.");
+    const ok = openReadingWindow(`${text(full.title)} · v${text(full.revision)}`, [
+      { heading: `${humanize(text(full.status, ""))} text`, body: text(full.body, "") },
+    ]);
+    if (!ok) notice.show("Allow pop-ups to open the document.");
+  };
+
+  const revisionText = async (revision: number) => (await authorizedRequest<CrmRecord>(`/knowledge-base/${recId}/revisions/${revision}`)).data;
+
+  const compareVersions = async () => {
+    if (!full) return notice.show("Select a document and wait for it to load.");
+    if (!history.length) return notice.show("This document has only one version.");
+    const older = choose(versionChoices, "Compare the current text with");
+    if (!older) return;
+    try {
+      const old = await revisionText(Number(older.revision));
+      const ok = openReadingWindow(`${text(full.title)} · compare versions`, [
+        { heading: `v${text(old?.revision)} (published ${shortDate(text(old?.at, ""))})`, body: text(old?.body, "") },
+        { heading: `v${text(full.revision)} (${humanize(text(full.status, ""))})`, body: text(full.body, "") },
+      ]);
+      if (!ok) notice.show("Allow pop-ups to compare versions.");
+    } catch (err) {
+      failed(err, "The version could not be loaded.");
+    }
+  };
+
+  /** Rollback: an earlier version's text becomes a new draft revision, sent for approval */
+  const rollback = async () => {
+    const version = act.versionOf(selectedRow?.raw);
+    if (version === undefined || !full) return;
+    if (!history.length) return notice.show("There is no earlier version to roll back to.");
+    if (status === "IN_REVIEW") return notice.show("Take the article back from review before rolling back.");
+    if (status === "ARCHIVED") return notice.show("Restore the article before rolling back.");
+    const target = choose(versionChoices, "Roll back to");
+    if (!target) return;
+    if (!window.confirm(`Restore the text of v${text(target.revision)} as a new draft and send it for approval? Readers keep the current published text until it is approved.`)) return;
+    try {
+      const old = await revisionText(Number(target.revision));
+      const saved = await act.post(`/knowledge-base/${recId}`, { version, title: text(old?.title, ""), body: text(old?.body, "") }, "Earlier version restored as a draft.", "PATCH");
+      const v = number(saved?.version);
+      if (v !== undefined) await act.post(`/knowledge-base/${recId}/submit`, { version: v }, "Rollback sent for approval.");
+    } catch (err) {
+      failed(err, "The version could not be loaded.");
+    }
+  };
+
+  const reviewQueue = () => {
+    setFilter("In review");
+    setActiveTab("review");
+  };
+
+  /** Test retrieval: which published SOPs the AI assistant would rely on for a question */
+  const testRetrieval = async () => {
+    const question = act.ask("Ask a question the way a family or staff member would:", 4);
+    if (!question) return;
+    try {
+      const r = (await authorizedRequest<CrmRecord>(`/knowledge-base/retrieval-test${qs({ q: question })}`)).data;
+      const matches = records(r?.matches);
+      const body = matches.length
+        ? matches.map((m, i) => `${i + 1}. ${text(m.title)} (${text(m.kind)} · v${text(m.revision)} · score ${text(m.score)})\n   ${text(m.snippet, "")}`).join("\n\n")
+        : "No published document matches this question. The assistant would tell staff to answer from their own knowledge or escalate.";
+      const ok = openReadingWindow("Retrieval test", [{ heading: `“${question}”`, body }]);
+      if (!ok) notice.show(matches.length ? `${matches.length} document(s) would be used: ${matches.map((m) => text(m.title)).join(", ")}` : "No published document matches.");
+    } catch (err) {
+      failed(err, "The test could not run.");
+    }
+  };
 
   return (
     <SuperAdminFrame active="knowledge-base">
@@ -299,12 +381,14 @@ export default function SA061KnowledgeBase() {
                 />
                 <button
                   type="button"
+                  onClick={cycleFilter}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
                 >
-                  Filter
+                  Filter: {filter}
                 </button>
                 <button
                   type="button"
+                  onClick={exportRegister}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Export
@@ -320,7 +404,7 @@ export default function SA061KnowledgeBase() {
                       <th className="px-2 py-1.5">Title</th>
                       <th className="px-2 py-1.5">Category</th>
                       <th className="px-2 py-1.5">Version</th>
-                      <th className="px-2 py-1.5">Owner</th>
+                      <th className="px-2 py-1.5">Audience</th>
                       <th className="px-2 py-1.5 text-right">Status</th>
                     </tr>
                   </thead>
@@ -380,15 +464,18 @@ export default function SA061KnowledgeBase() {
 
               {/* Register Actions */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <PrimaryButton>Upload document</PrimaryButton>
+                <PrimaryButton onClick={uploadDocument} disabled={!canCreate}>Upload document</PrimaryButton>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={reviewVersion}
+                  disabled={!canEdit}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Review version
                 </button>
                 <button
                   type="button"
+                  onClick={() => openDocument()}
                   className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Preview SOP
@@ -425,29 +512,33 @@ export default function SA061KnowledgeBase() {
                 <div className="flex items-center justify-between py-1.5">
                   <span className="text-slate-600">Review due</span>
                   <span className="font-semibold text-slate-800">
-                    03 documents
+                    {count(reviewDue)} documents
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-1.5">
-                  <span className="text-slate-600">Index pending</span>
+                  <span className="text-slate-600">New revision pending</span>
                   <span className="font-semibold text-slate-800">
-                    02 approved documents
+                    {count(newRevisionPending)} published documents
                   </span>
                 </div>
               </div>
 
               {/* Pipeline Actions */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <PrimaryButton>Review queue</PrimaryButton>
+                <PrimaryButton onClick={reviewQueue}>Review queue</PrimaryButton>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={testRetrieval}
+                  disabled={!can("knowledge_base.edit") || act.busy}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Test retrieval
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={rollback}
+                  disabled={!canEdit}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Rollback
                 </button>
@@ -462,13 +553,13 @@ export default function SA061KnowledgeBase() {
             <div className="space-y-3">
               <div className="divide-y divide-slate-100 text-[15px]">
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-slate-500">Version / owner</span>
+                  <span className="text-slate-500">Version / audience</span>
                   <span className="font-semibold text-slate-800">
                     {selectedSop.version} · {selectedSop.owner}
                   </span>
                 </div>
                 <div className="flex items-center justify-between py-2">
-                  <span className="text-slate-500">AI index</span>
+                  <span className="text-slate-500">AI use</span>
                   <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[15px] font-semibold text-emerald-700">
                     {selectedSop.aiIndexStatus}
                   </span>
@@ -495,16 +586,20 @@ export default function SA061KnowledgeBase() {
 
               {/* Selected SOP Actions */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <PrimaryButton>Open document</PrimaryButton>
+                <PrimaryButton onClick={() => openDocument()}>Open document</PrimaryButton>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={compareVersions}
+                  disabled={!canEdit}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Compare versions
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50"
+                  onClick={uploadRevision}
+                  disabled={!canEdit}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Upload
                 </button>
@@ -552,6 +647,7 @@ export default function SA061KnowledgeBase() {
         </div>
       </div>
       </div>
+      {notice.node}
     </SuperAdminFrame>
   );
 }

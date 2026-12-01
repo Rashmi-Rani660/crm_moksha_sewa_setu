@@ -1,6 +1,6 @@
 "use client";
 
-/** SA-064 — Login & Active Session Monitoring. Demo data. */
+/** SA-064 — Login & Active Session Monitoring: live sessions, login events and revocation. */
 
 import { useState } from "react";
 import { Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
@@ -14,8 +14,10 @@ import {
   SuperAdminFrame,
 } from "@/components/dashboards/super-admin/kit";
 import { useSessions } from "@/lib/crm/useSessions";
-import { EMPTY, count, records, text } from "@/lib/crm/data";
-import { shortDateTime } from "@/lib/format";
+import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { openReadingWindow, nowMs } from "@/lib/crm/useRecordActions";
+import { EMPTY, count, records, text, type CrmRecord } from "@/lib/crm/data";
+import { humanize, shortDateTime } from "@/lib/format";
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
 
 type TabId = "overview" | "records" | "review" | "activity" | "reports";
@@ -47,14 +49,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "reports", label: "Reports" },
 ];
 
-const TREND_BARS = [
-  { label: "00–04", value: 0, height: "h-1" },
-  { label: "04–08", value: 0, height: "h-4" },
-  { label: "08–12", value: 0, height: "h-10" },
-  { label: "12–16", value: 0, height: "h-7" },
-  { label: "16–20", value: 0, height: "h-4" },
-  { label: "20–24", value: 0, height: "h-4" },
-];
+const TREND_BUCKETS = ["00–04", "04–08", "08–12", "12–16", "16–20", "20–24"];
+const istHour = (iso: string) => (new Date(iso).getUTCHours() + 5 + (new Date(iso).getUTCMinutes() + 30 >= 60 ? 1 : 0)) % 24;
 
 const STATUS_BADGE: Record<SessionStatus, string> = {
   Active: "border border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -66,6 +62,23 @@ export default function SA064SessionMonitoring() {
   const notice = useNotice();
   const live = useSessions("sessions",notice.show);
   const SESSIONS: SessionRecord[] = records(live.list.data).map(row => ({ id: text(row.id),user: live.userName,device: [text(row.device),text(row.browser)].join(" / "),location: EMPTY,lastActivity: shortDateTime(text(row.lastUsedAt,"")),status: "Active",risk: EMPTY,mfa: EMPTY,ip: text(row.ip),created: shortDateTime(text(row.createdAt,"")),expiry: shortDateTime(text(row.expiresAt,"")),revokeScope: "Selected session only",riskReview: EMPTY }));
+  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") ? `/security/login-events?limit=200&from=${new Date(nowMs() - 86_400_000).toISOString()}` : null);
+  const eventRows = records(events.data);
+  const trend = TREND_BUCKETS.map((label, i) => ({ label, value: eventRows.filter((e) => text(e.event, "") === "LOGIN_SUCCESS" && Math.floor(istHour(text(e.at, "")) / 4) === i).length }));
+  const trendMax = Math.max(1, ...trend.map((t) => t.value));
+  const failedToday = eventRows.filter((e) => ["LOGIN_FAILED", "ACCOUNT_LOCKED"].includes(text(e.event, ""))).length;
+  const loginHistory = () => {
+    const personId = text(live.person?.id ?? live.profile?.id, "");
+    const mine = eventRows.filter((e) => !personId || text(e.userId, "") === personId);
+    const lines = mine.map((e) => `${shortDateTime(text(e.at, ""))} · ${humanize(text(e.event, ""))}${e.reason ? ` (${text(e.reason)})` : ""} · ${text(e.ip, "")} · ${[text(e.device, ""), text(e.browser, "")].filter(Boolean).join(" / ")}`);
+    const ok = openReadingWindow(`Login history · ${live.userName}`, [{ heading: `Last 24 hours · ${mine.length} event(s)`, body: lines.join("\n") || "No login events in the last 24 hours." }]);
+    if (!ok) notice.show("Allow pop-ups to see the history.");
+  };
+  const sessionHistory = () => {
+    const lines = SESSIONS.map((r) => `${r.device} · ${r.ip}\n  started ${r.created} · last used ${r.lastActivity} · expires ${r.expiry}`);
+    const ok = openReadingWindow(`Sessions · ${live.userName}`, [{ heading: `${SESSIONS.length} active session(s)`, body: lines.join("\n\n") || "No active sessions." }]);
+    if (!ok) notice.show("Allow pop-ups to see the sessions.");
+  };
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -98,12 +111,12 @@ export default function SA064SessionMonitoring() {
         </PageHead>
 
         <KpiRow cols={6}>
-          <KpiTile tone="blue" value={live.list.data ? count(SESSIONS.length) : EMPTY} label="Active sessions" sub="Demo snapshot" icon={Radio} />
-          <KpiTile tone="green" value={EMPTY} label="Failed logins · 24h" sub="Demo snapshot" icon={Bell} />
-          <KpiTile tone="orange" value={EMPTY} label="New devices" sub="Demo snapshot" icon={CircleCheck} />
-          <KpiTile tone="purple" value={EMPTY} label="Revoked today" sub="Demo snapshot" icon={UsersRound} />
-          <KpiTile tone="blue" value={EMPTY} label="Risk review" sub="Demo snapshot" icon={Network} />
-          <KpiTile tone="green" value={EMPTY} label="MFA coverage" sub="Demo snapshot" icon={Radio} />
+          <KpiTile tone="blue" value={live.list.data ? count(SESSIONS.length) : EMPTY} label="Active sessions" sub={live.userName} icon={Radio} />
+          <KpiTile tone="green" value={events.data ? count(failedToday) : EMPTY} label="Failed logins · 24h" sub="Failed / locked" icon={Bell} />
+          <KpiTile tone="orange" value={events.data ? count(eventRows.filter((e) => text(e.event, "") === "DEVICE_VERIFIED").length) : EMPTY} label="New devices · 24h" sub="Verified by OTP" icon={CircleCheck} />
+          <KpiTile tone="purple" value={events.data ? count(eventRows.filter((e) => text(e.event, "") === "DEVICE_DENIED").length) : EMPTY} label="Devices denied · 24h" sub="Login stopped" icon={UsersRound} />
+          <KpiTile tone="blue" value={events.data ? count(eventRows.filter((e) => text(e.event, "") === "REFRESH_TOKEN_REUSE" || text(e.event, "") === "ACCOUNT_LOCKED").length) : EMPTY} label="Risk review" sub="Locks / token reuse" icon={Network} />
+          <KpiTile tone="green" value={events.data ? count(eventRows.filter((e) => text(e.event, "") === "LOGIN_SUCCESS").length) : EMPTY} label="Logins · 24h" sub="OTP + device check" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">
@@ -177,9 +190,9 @@ export default function SA064SessionMonitoring() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.device} ? ${selected.ip} ? ${selected.lastActivity}`)}>Review session</PrimaryButton>
+                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.device} · ${selected.ip} · last used ${selected.lastActivity}`)}>Review session</PrimaryButton>
                   <button type="button" disabled={!live.canRevoke(selected.id)} onClick={() => live.revoke(selected.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Revoke session</button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">View login history</button>
+                  <button type="button" onClick={loginHistory} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">View login history</button>
                 </div>
               </div>
             </Panel>
@@ -190,10 +203,10 @@ export default function SA064SessionMonitoring() {
                   {EMPTY}
                 </p>
                 <div className="grid grid-cols-6 items-end gap-3 pt-1">
-                  {TREND_BARS.map((bar) => (
+                  {trend.map((bar) => (
                     <div key={bar.label} className="flex flex-col items-center gap-1">
-                      <span className="text-[15px] font-semibold text-slate-700">{EMPTY}</span>
-                      <div style={{ height: 0 }} className={`w-full rounded-t-md bg-blue-600 ${bar.height}`} />
+                      <span className="text-[15px] font-semibold text-slate-700">{bar.value}</span>
+                      <div className="w-full rounded-t-md bg-blue-600" style={{ height: `${Math.max(3, Math.round((bar.value / trendMax) * 40))}px` }} />
                       <span className="text-[15px] text-slate-500">{bar.label}</span>
                     </div>
                   ))}
@@ -204,7 +217,7 @@ export default function SA064SessionMonitoring() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <PrimaryButton disabled>Filter by risk</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Session history</button>
+                  <button type="button" onClick={sessionHistory} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Session history</button>
                 </div>
               </div>
             </Panel>
@@ -240,13 +253,13 @@ export default function SA064SessionMonitoring() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.device} ? ${selected.ip} ? ${selected.lastActivity}`)}>Review session</PrimaryButton>
+                  <PrimaryButton disabled={!selected.id} onClick={() => notice.show(`${selected.device} · ${selected.ip} · last used ${selected.lastActivity}`)}>Review session</PrimaryButton>
                   <button type="button" disabled={!live.canRevoke(selected.id)} onClick={() => live.revoke(selected.id)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Revoke session</button>
                 </div>
                 <div className="divide-y divide-slate-100 border-t border-slate-100 pt-1 text-[15px]">
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Last activity</span>
-                    <span className="font-semibold text-slate-800">{selected.lastActivity} · demo</span>
+                    <span className="font-semibold text-slate-800">{selected.lastActivity}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-500">Risk review</span>

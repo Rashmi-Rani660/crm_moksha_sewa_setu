@@ -1,11 +1,12 @@
 "use client";
 
-/** SA-068 — Consent & Privacy Management. Demo data. */
+/** SA-068 — Consent & Privacy Management: the consent register, withdrawals and privacy requests. */
 
 import { Fragment, useState } from "react";
-import { useCrmAccess } from "@/lib/api/useCrmAccess";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
-import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { authorizedRequest } from "@/lib/api/authorized";
+import { qs, useCrmQuery } from "@/lib/api/useCrmQuery";
+import { at, choose, count, EMPTY, number, records, text, type CrmRecord } from "@/lib/crm/data";
+import { downloadCsv, openReadingWindow, useRecordActions, nowMs } from "@/lib/crm/useRecordActions";
 import { humanize, shortDate } from "@/lib/format";
 import { ArrowRight, Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
@@ -15,11 +16,13 @@ import {
   Panel,
   PrimaryButton,
   SuperAdminFrame,
+  useNotice,
 } from "@/components/dashboards/super-admin/kit";
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
 
 type TabId = "overview" | "records" | "review" | "activity" | "reports";
-type ConsentStatus = "Active" | "Withdrawn" | "Review";
+type ConsentStatus = "Active" | "Withdrawn";
+type ConsentFilter = "All" | ConsentStatus;
 
 interface ConsentRecord {
   id: string;
@@ -32,15 +35,30 @@ interface ConsentRecord {
   processing: string;
   owner: string;
   evidence: string;
+  /** the API record */
+  raw: CrmRecord;
 }
 
-const CONSENTS: ConsentRecord[] = [
-  { id: "CNS-001", relatedRecord: "VOL-007", purpose: "On-duty GPS", grantedDate: "24 Nov 2026", retention: "Policy based", status: "Active", withdrawal: "None", processing: "Active on duty", owner: "Privacy Admin", evidence: "Versioned notice" },
-  { id: "CNS-002", relatedRecord: "MS-26-1101", purpose: "Case communication", grantedDate: "24 Nov 2026", retention: "Policy based", status: "Active", withdrawal: "None", processing: "Active", owner: "Privacy Admin", evidence: "Versioned notice" },
-  { id: "CNS-003", relatedRecord: "VOL-009", purpose: "Location tracking", grantedDate: "23 Nov 2026", retention: "Review", status: "Withdrawn", withdrawal: "25 Nov · demo", processing: "Stop tracking", owner: "Privacy Admin", evidence: "Versioned notice" },
-  { id: "CNS-004", relatedRecord: "MS-26-1100", purpose: "Service evidence", grantedDate: "24 Nov 2026", retention: "Policy based", status: "Review", withdrawal: "Pending", processing: "Restricted", owner: "Privacy Admin", evidence: "Versioned notice" },
-  { id: "CNS-005", relatedRecord: "DON-078", purpose: "Donor updates", grantedDate: "22 Nov 2026", retention: "Policy based", status: "Active", withdrawal: "None", processing: "Active", owner: "Privacy Admin", evidence: "Versioned notice" },
+const FILTER_CYCLE: ConsentFilter[] = ["All", "Active", "Withdrawn"];
+const PURPOSES = [
+  { name: "DATA_PROCESSING", label: "Data processing" },
+  { name: "COMMUNICATION_WHATSAPP", label: "WhatsApp messages" },
+  { name: "COMMUNICATION_SMS", label: "SMS messages" },
+  { name: "COMMUNICATION_EMAIL", label: "E-mail messages" },
+  { name: "PHOTO_STORY", label: "Photos / stories" },
+  { name: "CALL_RECORDING", label: "Call recording" },
+  { name: "GPS_TRACKING", label: "GPS tracking (on duty)" },
 ];
+const SUBJECT_KINDS = [{ name: "FAMILY", label: "Family" }, { name: "DONOR", label: "Donor" }, { name: "VOLUNTEER", label: "Volunteer" }, { name: "STAFF", label: "Staff" }];
+const CHANNELS = [
+  { name: "PHONE", label: "Phone call" },
+  { name: "WHATSAPP", label: "WhatsApp" },
+  { name: "EMAIL", label: "E-mail" },
+  { name: "IN_PERSON", label: "In person" },
+  { name: "WEBSITE", label: "Website" },
+  { name: "APP", label: "Mobile app" },
+];
+const PRIVACY_KINDS = [{ name: "ACCESS", label: "Access (a copy of their data)" }, { name: "CORRECTION", label: "Correction" }, { name: "ERASURE", label: "Erasure (delete their data)" }];
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "overview", label: "Overview" },
@@ -61,45 +79,143 @@ const PIPELINE_STEPS: { label: string; tone: "blue" | "green" }[] = [
 const STATUS_BADGE: Record<ConsentStatus, string> = {
   Active: "border border-emerald-200 bg-emerald-50 text-emerald-700",
   Withdrawn: "border border-amber-200 bg-amber-50 text-amber-700",
-  Review: "border border-amber-200 bg-amber-50 text-amber-700",
 };
 
 export default function SA068ConsentPrivacy() {
-  const { can } = useCrmAccess();
-  const consentsQuery = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/consents?limit=100" : null);
+  const notice = useNotice();
+  const act = useRecordActions(notice.show);
+  const { can } = act;
+  const consentsQuery = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/consents/register?limit=100" : null);
   const privacyQuery = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/privacy-requests?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [filter, setFilter] = useState<ConsentFilter>("All");
 
   const liveConsents: ConsentRecord[] = records(consentsQuery.data).map((c) => {
-    const st = humanize(text(c.status, ""));
+    const granted = c.granted === true;
+    const contact = text(at(c, "subject.mobileMasked") ?? at(c, "subject.emailMasked"), "");
     return {
-      id: text(c.consentNo ?? c.id),
-      relatedRecord: text(c.subjectRef ?? c.entityLabel ?? c.entityId),
-      purpose: text(c.purpose),
-      grantedDate: shortDate(text(c.grantedAt ?? c.createdAt, "")),
-      retention: text(c.retentionPolicy ?? "Policy based"),
-      status: /withdrawn|revoked/i.test(st) ? "Withdrawn" : /active|granted/i.test(st) ? "Active" : "Review",
-      withdrawal: c.withdrawnAt ? shortDate(text(c.withdrawnAt, "")) : "None",
-      processing: /withdrawn/i.test(st) ? "Stopped" : "Active",
-      owner: "Privacy Admin",
-      evidence: "Versioned notice",
+      id: `CNS-${text(c.id, "").slice(-6).toUpperCase()}`,
+      relatedRecord: [text(at(c, "subject.name"), ""), humanize(text(at(c, "subject.kind"), "")), contact].filter(Boolean).join(" · ") || EMPTY,
+      purpose: humanize(text(c.purpose, "")),
+      grantedDate: shortDate(text(c.at, "")),
+      retention: humanize(text(c.channel, "")),
+      status: granted ? "Active" : "Withdrawn",
+      withdrawal: granted ? "None" : shortDate(text(c.at, "")),
+      processing: granted ? "Allowed" : "Stopped for this purpose",
+      owner: humanize(text(at(c, "subject.kind"), "")),
+      evidence: text(c.evidence, "Recorded by staff"),
+      raw: c,
     };
   });
 
   const q = search.trim().toLowerCase();
-  const filtered = !q
-    ? liveConsents
-    : liveConsents.filter(
-        (r) =>
-          r.id.toLowerCase().includes(q) ||
-          r.relatedRecord.toLowerCase().includes(q) ||
-          r.purpose.toLowerCase().includes(q),
-      );
+  const filtered = liveConsents.filter(
+    (r) =>
+      (filter === "All" || r.status === filter) &&
+      (!q || r.id.toLowerCase().includes(q) || r.relatedRecord.toLowerCase().includes(q) || r.purpose.toLowerCase().includes(q)),
+  );
 
-  const selected = liveConsents.find((r) => r.id === selectedId) ?? liveConsents[0] ?? { id: EMPTY, relatedRecord: EMPTY, purpose: EMPTY, grantedDate: EMPTY, retention: EMPTY, status: "Review" as ConsentStatus, withdrawal: EMPTY, processing: EMPTY, owner: EMPTY, evidence: EMPTY };
+  const selected: ConsentRecord =
+    liveConsents.find((r) => r.id === selectedId) ?? filtered[0] ?? liveConsents[0] ?? { id: EMPTY, relatedRecord: EMPTY, purpose: EMPTY, grantedDate: EMPTY, retention: EMPTY, status: "Active", withdrawal: EMPTY, processing: EMPTY, owner: EMPTY, evidence: EMPTY, raw: {} };
   const privRows = records(privacyQuery.data);
+  const privOpen = privRows.filter((p) => ["RECEIVED", "PENDING_APPROVAL"].includes(text(p.status, "")));
+  const privOverdue = privOpen.filter((p) => new Date(text(p.dueAt, "")).getTime() < nowMs());
+
+  /* ---- actions ---- */
+  const canManage = can("security.manage") && !act.busy;
+  const cycleFilter = () => setFilter((f) => FILTER_CYCLE[(FILTER_CYCLE.indexOf(f) + 1) % FILTER_CYCLE.length]);
+  const exportRegister = () => {
+    if (!filtered.length) return notice.show("Nothing to export in this view.");
+    downloadCsv(
+      `consents-${new Date().toISOString().slice(0, 10)}`,
+      ["Consent", "Person (masked)", "Purpose", "Recorded on", "Channel", "Status", "Evidence"],
+      filtered.map((r) => [r.id, r.relatedRecord, r.purpose, r.grantedDate, r.retention, r.status, r.evidence]),
+    );
+  };
+  const contactOf = (label: string): { mobile?: string; email?: string } | undefined => {
+    const v = act.ask(label, 5);
+    if (!v) return undefined;
+    const digits = v.replace(/\D/g, "").slice(-10);
+    if (/@/.test(v)) return { email: v.toLowerCase() };
+    if (/^[6-9]\d{9}$/.test(digits)) return { mobile: digits };
+    notice.show("Enter a 10-digit mobile number or an e-mail address.");
+    return undefined;
+  };
+  /** Review consent: one person's current consent per purpose and their full history */
+  const reviewConsent = async () => {
+    const who = contactOf("Mobile number or e-mail of the person:");
+    if (!who) return;
+    try {
+      const r = (await authorizedRequest<CrmRecord>(`/security/consents${qs(who)}`)).data;
+      const current = records(r?.current).map((c) => `${humanize(text(c.purpose, ""))}: ${c.granted === null ? "not recorded" : c.granted ? "GIVEN" : "WITHDRAWN"}${c.at ? ` (${shortDate(text(c.at, ""))}, ${humanize(text(c.channel, ""))})` : ""}`);
+      const history = records(r?.history).map((h) => `${shortDate(text(h.at, ""))} · ${humanize(text(h.purpose, ""))} · ${h.granted ? "given" : "withdrawn"} · ${humanize(text(h.channel, ""))}${h.evidence ? `\n  ${text(h.evidence)}` : ""}`);
+      const ok = openReadingWindow(`Consent of ${who.mobile ?? who.email}`, [
+        { heading: "Current consent per purpose", body: current.join("\n") },
+        { heading: `History (${history.length})`, body: history.join("\n\n") || "No consent has been recorded for this person." },
+      ]);
+      if (!ok) notice.show("Allow pop-ups to review consent.");
+    } catch (err) {
+      notice.show(err instanceof Error ? err.message : "Consent could not be loaded.");
+    }
+  };
+  /** Process withdrawal: record that a person withdrew consent for one purpose */
+  const processWithdrawal = async () => {
+    const purpose = choose(PURPOSES, "Consent being withdrawn", "label");
+    if (!purpose) return;
+    const who = contactOf("Mobile number or e-mail of the person:");
+    if (!who) return;
+    const kind = choose(SUBJECT_KINDS, "The person is a", "label");
+    if (!kind) return;
+    const channel = choose(CHANNELS, "How did they tell us?", "label");
+    if (!channel) return;
+    const evidence = act.ask("Evidence / note (e.g. 'Asked on call, 26 Nov'):", 0) ?? undefined;
+    await act.post(
+      "/security/consents",
+      { subject: { kind: text(kind.name), ...who }, purpose: text(purpose.name), granted: false, channel: text(channel.name), ...(evidence ? { evidence } : {}) },
+      "Withdrawal recorded. Messages on that channel are stopped.",
+    );
+  };
+  /** Open privacy request: access / correction / erasure, optionally sent straight for approval */
+  const openPrivacyRequest = async () => {
+    const kind = choose(PRIVACY_KINDS, "Type of request", "label");
+    if (!kind) return;
+    const name = act.ask("Name of the person:", 2);
+    if (!name) return;
+    const who = contactOf("The mobile number or e-mail they used with us:");
+    if (!who) return;
+    const details = act.ask("What exactly do they ask for?", 2);
+    if (!details) return;
+    const created = await act.post("/security/privacy-requests", { kind: text(kind.name), subject: { name, ...who }, details }, "Privacy request received.");
+    const v = number(created?.version);
+    if (v === undefined) return;
+    if (window.confirm("Has the person's identity been verified (ID / call-back)? If yes, the request is sent to a Super Admin for approval now.")) {
+      await act.post(`/security/privacy-requests/${text(created?.id, "")}/submit`, { version: v, verifiedIdentity: true }, "Sent for approval.");
+    }
+  };
+  /** Request history: every privacy request with its status and deadline */
+  const requestHistory = () => {
+    const lines = privRows.map((p) => `${text(p.requestNo)} · ${humanize(text(p.kind, ""))} · ${humanize(text(p.status, ""))} · due ${shortDate(text(p.dueAt, ""))}\n  ${text(at(p, "subject.name"))} — ${text(p.details)}`);
+    const ok = openReadingWindow("Privacy request history", [{ heading: `${privRows.length} request(s)`, body: lines.join("\n\n") || "No privacy requests yet." }]);
+    if (!ok) notice.show("Allow pop-ups to see the history.");
+  };
+  /** Retention review: open erasure requests and withdrawn consents that limit what may be kept */
+  const retentionReview = () => {
+    const erasure = privRows.filter((p) => text(p.kind, "") === "ERASURE");
+    const withdrawn = liveConsents.filter((c) => c.status === "Withdrawn");
+    const ok = openReadingWindow("Retention review", [
+      {
+        heading: `Erasure requests (${erasure.length})`,
+        body: erasure.map((p) => `${text(p.requestNo)} · ${humanize(text(p.status, ""))} · due ${shortDate(text(p.dueAt, ""))}`).join("\n") || "None.",
+      },
+      {
+        heading: `Withdrawn consents (${withdrawn.length})`,
+        body: withdrawn.map((c) => `${c.id} · ${c.purpose} · ${c.relatedRecord} · since ${c.withdrawal}`).join("\n") || "None.",
+      },
+    ]);
+    if (!ok) notice.show("Allow pop-ups to see the review.");
+  };
 
   return (
     <SuperAdminFrame active="system-security">
@@ -117,10 +233,10 @@ export default function SA068ConsentPrivacy() {
         <KpiRow cols={6}>
           <KpiTile tone="blue" value={count(liveConsents.length)} label="Consent records" sub="Live register" icon={Radio} />
           <KpiTile tone="green" value={count(liveConsents.filter((c) => c.status === "Withdrawn").length)} label="Withdrawn" sub="Live register" icon={Bell} />
-          <KpiTile tone="orange" value={count(privRows.filter((p) => text(p.status) === "PENDING").length)} label="Requests due" sub="Live register" icon={CircleCheck} />
-          <KpiTile tone="purple" value={count(liveConsents.filter((c) => c.status === "Review").length)} label="Exceptions" sub="Live register" icon={UsersRound} />
+          <KpiTile tone="orange" value={count(privOverdue.length)} label="Requests overdue" sub="Past the due date" icon={CircleCheck} />
+          <KpiTile tone="purple" value={count(privOpen.length)} label="Open requests" sub="Received / in approval" icon={UsersRound} />
           <KpiTile tone="blue" value={count(privRows.length)} label="Privacy requests" sub="Live register" icon={Network} />
-          <KpiTile tone="green" value={count(privRows.filter((p) => text(p.status) === "IN_REVIEW").length)} label="Review pending" sub="Live register" icon={Radio} />
+          <KpiTile tone="green" value={count(privRows.filter((p) => text(p.status) === "PENDING_APPROVAL").length)} label="Approval pending" sub="Super Admin decision" icon={Radio} />
         </KpiRow>
 
         <div className="grid grid-cols-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-5">
@@ -152,8 +268,8 @@ export default function SA068ConsentPrivacy() {
                     placeholder="Search records..."
                     className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                   />
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Filter</button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Export</button>
+                  <button type="button" onClick={cycleFilter} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Filter: {filter}</button>
+                  <button type="button" onClick={exportRegister} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Export</button>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -161,10 +277,10 @@ export default function SA068ConsentPrivacy() {
                     <thead>
                       <tr className="border-y border-slate-200 bg-slate-50/80 text-[14px] font-semibold text-slate-600">
                         <th className="px-2 py-1.5">Consent ID</th>
-                        <th className="px-2 py-1.5">Related record</th>
+                        <th className="px-2 py-1.5">Person (masked)</th>
                         <th className="px-2 py-1.5">Purpose</th>
-                        <th className="px-2 py-1.5">Granted date</th>
-                        <th className="px-2 py-1.5">Retention</th>
+                        <th className="px-2 py-1.5">Recorded on</th>
+                        <th className="px-2 py-1.5">Channel</th>
                         <th className="px-2 py-1.5 text-right">Status</th>
                       </tr>
                     </thead>
@@ -194,9 +310,9 @@ export default function SA068ConsentPrivacy() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Review consent</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Process withdrawal</button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Open privacy request</button>
+                  <PrimaryButton onClick={reviewConsent}>Review consent</PrimaryButton>
+                  <button type="button" onClick={processWithdrawal} disabled={!canManage} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Process withdrawal</button>
+                  <button type="button" onClick={openPrivacyRequest} disabled={!canManage} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Open privacy request</button>
                 </div>
               </div>
             </Panel>
@@ -210,22 +326,23 @@ export default function SA068ConsentPrivacy() {
                         <th className="px-2 py-1.5">Request</th>
                         <th className="px-2 py-1.5">Type</th>
                         <th className="px-2 py-1.5">Deadline</th>
-                        <th className="px-2 py-1.5 text-right">Owner</th>
+                        <th className="px-2 py-1.5 text-right">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      <tr>
-                        <td className="px-2 py-1.5 font-semibold text-slate-800">PRV-001</td>
-                        <td className="px-2 py-1.5 text-slate-600">Withdrawal</td>
-                        <td className="px-2 py-1.5 text-slate-600">Immediate processing stop</td>
-                        <td className="px-2 py-1.5 text-right text-slate-600">Privacy Admin</td>
-                      </tr>
-                      <tr>
-                        <td className="px-2 py-1.5 font-semibold text-slate-800">PRV-002</td>
-                        <td className="px-2 py-1.5 text-slate-600">Correction</td>
-                        <td className="px-2 py-1.5 text-slate-600">Policy based</td>
-                        <td className="px-2 py-1.5 text-right text-slate-600">Privacy Admin</td>
-                      </tr>
+                      {privOpen.slice(0, 4).map((p) => (
+                        <tr key={text(p.id, "")}>
+                          <td className="px-2 py-1.5 font-semibold text-slate-800">{text(p.requestNo)}</td>
+                          <td className="px-2 py-1.5 text-slate-600">{humanize(text(p.kind, ""))}</td>
+                          <td className="px-2 py-1.5 text-slate-600">{shortDate(text(p.dueAt, ""))}</td>
+                          <td className="px-2 py-1.5 text-right text-slate-600">{humanize(text(p.status, ""))}</td>
+                        </tr>
+                      ))}
+                      {!privOpen.length && (
+                        <tr>
+                          <td colSpan={4} className="px-2 py-3 text-center text-slate-500">No open privacy requests.</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -250,8 +367,8 @@ export default function SA068ConsentPrivacy() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Request history</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Retention review</button>
+                  <PrimaryButton onClick={requestHistory}>Request history</PrimaryButton>
+                  <button type="button" onClick={retentionReview} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Retention review</button>
                 </div>
               </div>
             </Panel>
@@ -278,7 +395,7 @@ export default function SA068ConsentPrivacy() {
                     <span className="font-semibold text-slate-800">Legal / policy review</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
-                    <span className="text-slate-500">Owner</span>
+                    <span className="text-slate-500">Person type</span>
                     <span className="font-semibold text-slate-800">{selected.owner}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
@@ -287,8 +404,8 @@ export default function SA068ConsentPrivacy() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Review consent</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">Process withdrawal</button>
+                  <PrimaryButton onClick={reviewConsent}>Review consent</PrimaryButton>
+                  <button type="button" onClick={processWithdrawal} disabled={!canManage} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">Process withdrawal</button>
                 </div>
                 <div className="divide-y divide-slate-100 border-t border-slate-100 pt-1 text-[15px]">
                   <div className="flex items-center justify-between py-1.5">
@@ -326,6 +443,7 @@ export default function SA068ConsentPrivacy() {
           </div>
         </div>
       </div>
+      {notice.node}
     </SuperAdminFrame>
   );
 }

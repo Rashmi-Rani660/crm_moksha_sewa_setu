@@ -1,11 +1,11 @@
 "use client";
 
-/** SA-062 — Complaints & Grievances. Demo data. */
+/** SA-062 — Complaints & Grievances: the live complaint register and its actions. */
 
 import { Fragment, useState } from "react";
-import { useCrmAccess } from "@/lib/api/useCrmAccess";
 import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
+import { downloadCsv, useRecordActions, nowMs } from "@/lib/crm/useRecordActions";
 import { humanize, shortDateTime } from "@/lib/format";
 import {
   ArrowRight,
@@ -22,11 +22,13 @@ import {
   Panel,
   PrimaryButton,
   SuperAdminFrame,
+  useNotice,
 } from "@/components/dashboards/super-admin/kit";
 import { ScreenSwitch, knowledgeScreens } from "@/components/dashboards/super-admin/screen-switch";
 
 type TabId = "overview" | "records" | "review" | "activity" | "reports";
-type GrievanceStatus = "Overdue" | "Open" | "In review" | "Awaiting reply";
+type GrievanceStatus = "Overdue" | "Open" | "In review" | "Awaiting reply" | "Closed";
+type RegisterFilter = "All" | "Open" | "Overdue" | "In review" | "Awaiting reply" | "Closed" | "Urgent" | "Confidential";
 
 interface GrievanceRecord {
   id: string;
@@ -40,74 +42,26 @@ interface GrievanceRecord {
   escalation: string;
   contact: string;
   nextAction: string;
+  /** the API record (id, version, status …) the actions work on */
+  raw: CrmRecord;
 }
 
-const GRIEVANCES: GrievanceRecord[] = [
-  {
-    id: "GRV-001",
-    category: "Response delay",
-    relatedCase: "MS-26-1101",
-    owner: "Admin 01",
-    priority: "High",
-    status: "Overdue",
-    received: "24 Nov · 09:20 AM",
-    slaRemaining: "Breached by 35 min",
-    escalation: "Super Admin",
-    contact: "Family 01 · masked",
-    nextAction: "Acknowledge and resolve",
-  },
-  {
-    id: "GRV-002",
-    category: "Communication quality",
-    relatedCase: "MS-26-1100",
-    owner: "Admin 03",
-    priority: "Urgent",
-    status: "Open",
-    received: "25 Nov · 11:05 AM",
-    slaRemaining: "45 min remaining",
-    escalation: "Zone Lead",
-    contact: "Family 02 · masked",
-    nextAction: "Call family liaison",
-  },
-  {
-    id: "GRV-003",
-    category: "Documentation query",
-    relatedCase: "MS-26-1099",
-    owner: "Admin 01",
-    priority: "Normal",
-    status: "In review",
-    received: "25 Nov · 02:15 PM",
-    slaRemaining: "4 h remaining",
-    escalation: "None",
-    contact: "Family 03 · masked",
-    nextAction: "Verify certificate copy",
-  },
-  {
-    id: "GRV-004",
-    category: "Vehicle coordination",
-    relatedCase: "MS-26-1098",
-    owner: "Admin 02",
-    priority: "High",
-    status: "Open",
-    received: "26 Nov · 08:40 AM",
-    slaRemaining: "2 h remaining",
-    escalation: "Fleet Lead",
-    contact: "Family 04 · masked",
-    nextAction: "Confirm driver dispatch",
-  },
-  {
-    id: "GRV-005",
-    category: "Service feedback",
-    relatedCase: "MS-26-1097",
-    owner: "Admin 04",
-    priority: "Normal",
-    status: "Awaiting reply",
-    received: "26 Nov · 10:10 AM",
-    slaRemaining: "6 h remaining",
-    escalation: "None",
-    contact: "Family 05 · masked",
-    nextAction: "Follow up on closure",
-  },
+const FILTER_CYCLE: RegisterFilter[] = ["All", "Open", "Overdue", "In review", "Awaiting reply", "Closed"];
+const NEXT_ACTION: Record<string, string> = {
+  NEW: "Acknowledge and assign",
+  ACKNOWLEDGED: "Start investigation",
+  INVESTIGATING: "Add resolution",
+  REOPENED: "Re-investigate",
+  RESOLVED: "Close with complainant feedback",
+  CLOSED: "No action",
+};
+/** Complaints that stay in the restricted queue: about staff, or about personal data */
+const isConfidential = (c: CrmRecord) => text(at(c, "against.kind"), "") === "STAFF" || text(c.category, "") === "DATA_PRIVACY";
+const AGE_BUCKETS = [
+  { label: "< 1 day", max: 1 },
+  { label: "1–2 days", max: 3 },
+  { label: "3–7 days", max: 8 },
+  { label: "> 7 days", max: Infinity },
 ];
 
 const TABS: { id: TabId; label: string }[] = [
@@ -126,60 +80,131 @@ const PIPELINE_STEPS: { label: string; tone: "blue" | "green" }[] = [
   { label: "Confirm", tone: "blue" },
 ];
 
-const AGEING_BARS = [
-  { label: "< 1 day", value: 3, height: "h-10" },
-  { label: "1–2 days", value: 2, height: "h-7" },
-  { label: "3–7 days", value: 2, height: "h-7" },
-  { label: "> 7 days", value: 1, height: "h-4" },
-];
-
 const STATUS_BADGE: Record<GrievanceStatus, string> = {
   Overdue: "border border-rose-200 bg-rose-50 text-rose-700",
   Open: "border border-sky-200 bg-sky-50 text-sky-700",
   "In review": "border border-sky-200 bg-sky-50 text-sky-700",
   "Awaiting reply": "border border-amber-200 bg-amber-50 text-amber-700",
+  Closed: "border border-emerald-200 bg-emerald-50 text-emerald-700",
 };
 
 export default function SA062Complaints() {
-  const { can } = useCrmAccess();
+  const notice = useNotice();
+  const act = useRecordActions(notice.show);
+  const { can } = act;
   const complaints = useCrmQuery<CrmRecord[]>(can("complaints.view") ? "/complaints?limit=100" : null);
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [filter, setFilter] = useState<RegisterFilter>("All");
 
-  const liveGrievances: GrievanceRecord[] = records(complaints.data).map((c) => {
-    const st = humanize(text(c.status, ""));
-    const mappedStatus: GrievanceStatus = /overdue|breached/i.test(st) ? "Overdue" : /review|investigat/i.test(st) ? "In review" : /await/i.test(st) ? "Awaiting reply" : "Open";
-    const prio = humanize(text(c.priority ?? "Normal", ""));
+  const rows = records(complaints.data);
+  const liveGrievances: GrievanceRecord[] = rows.map((c) => {
+    const status = text(c.status, "");
+    const mappedStatus: GrievanceStatus =
+      c.overdue === true ? "Overdue" : status === "INVESTIGATING" ? "In review" : status === "RESOLVED" ? "Awaiting reply" : status === "CLOSED" ? "Closed" : "Open";
+    const severity = text(c.severity, "");
     return {
       id: text(c.complaintNo ?? c.id),
-      category: humanize(text(c.category ?? c.subject, "")),
-      relatedCase: text(at(c, "case.caseNo") ?? c.caseNo),
-      owner: text(at(c, "owner.name") ?? "Unassigned"),
-      priority: /urgent/i.test(prio) ? "Urgent" : /high/i.test(prio) ? "High" : "Normal",
+      category: humanize(text(c.category, "")),
+      relatedCase: text(at(c, "link.reference")),
+      owner: text(at(c, "assignee.name"), "Unassigned"),
+      priority: severity === "CRITICAL" ? "Urgent" : severity === "HIGH" ? "High" : "Normal",
       status: mappedStatus,
       received: shortDateTime(text(c.createdAt, "")),
-      slaRemaining: c.slaDueAt ? shortDateTime(text(c.slaDueAt, "")) : EMPTY,
-      escalation: text(c.escalationLevel ?? "Admin"),
-      contact: text(c.complainantMasked ?? "Masked"),
-      nextAction: humanize(text(c.nextAction ?? c.status, "")),
+      slaRemaining: c.dueAt ? `${c.overdue ? "Overdue since" : "Due"} ${shortDateTime(text(c.dueAt, ""))}` : EMPTY,
+      escalation: humanize(severity) || EMPTY,
+      contact: at(c, "complainant.anonymous") === true ? "Anonymous" : text(at(c, "complainant.mobileMasked") ?? at(c, "complainant.name")),
+      nextAction: NEXT_ACTION[status] ?? humanize(status),
+      raw: c,
     };
   });
 
   const q = search.trim().toLowerCase();
-  const filtered = !q
-    ? liveGrievances
-    : liveGrievances.filter(
-        (r) =>
-          r.id.toLowerCase().includes(q) ||
-          r.category.toLowerCase().includes(q) ||
-          r.relatedCase.toLowerCase().includes(q) ||
-          r.owner.toLowerCase().includes(q) ||
-          r.status.toLowerCase().includes(q),
-      );
+  const filtered = liveGrievances.filter((r) => {
+    if (filter === "Urgent" && !(r.priority === "Urgent" || r.status === "Overdue")) return false;
+    if (filter === "Confidential" && !isConfidential(r.raw)) return false;
+    if (filter !== "All" && filter !== "Urgent" && filter !== "Confidential" && r.status !== filter) return false;
+    return (
+      !q ||
+      r.id.toLowerCase().includes(q) ||
+      r.category.toLowerCase().includes(q) ||
+      r.relatedCase.toLowerCase().includes(q) ||
+      r.owner.toLowerCase().includes(q) ||
+      r.status.toLowerCase().includes(q)
+    );
+  });
 
+  const selectedRow = liveGrievances.find((r) => r.id === selectedId) ?? filtered[0] ?? liveGrievances[0];
   const selected =
-    liveGrievances.find((r) => r.id === selectedId) ?? liveGrievances[0] ?? { id: EMPTY, category: EMPTY, relatedCase: EMPTY, owner: EMPTY, priority: "Normal" as const, status: "Open" as GrievanceStatus, received: EMPTY, slaRemaining: EMPTY, escalation: EMPTY, contact: EMPTY, nextAction: EMPTY };
+    selectedRow ?? { id: EMPTY, category: EMPTY, relatedCase: EMPTY, owner: EMPTY, priority: "Normal" as const, status: "Open" as GrievanceStatus, received: EMPTY, slaRemaining: EMPTY, escalation: EMPTY, contact: EMPTY, nextAction: EMPTY, raw: {} };
+  const rec = selectedRow?.raw;
+  const recId = text(rec?.id, "");
+  const isOpen = ["NEW", "ACKNOWLEDGED", "INVESTIGATING", "REOPENED"].includes(text(rec?.status, ""));
+
+  /* ---- live side-panel figures ---- */
+  const open = rows.filter((c) => ["NEW", "ACKNOWLEDGED", "INVESTIGATING", "REOPENED"].includes(text(c.status, "")));
+  const urgentCount = liveGrievances.filter((r) => r.priority === "Urgent" && r.status !== "Closed").length;
+  const overdueCount = liveGrievances.filter((r) => r.status === "Overdue").length;
+  const unacknowledgedUrgent = rows.filter((c) => text(c.status, "") === "NEW" && text(c.severity, "") === "CRITICAL").length;
+  const confidentialOpen = open.filter(isConfidential).length;
+  const ageDays = (c: CrmRecord) => (nowMs() - new Date(text(c.createdAt, "")).getTime()) / 86_400_000;
+  const ageing = AGE_BUCKETS.map((b, i) => ({
+    label: b.label,
+    value: open.filter((c) => ageDays(c) < b.max && (i === 0 || ageDays(c) >= AGE_BUCKETS[i - 1].max)).length,
+  }));
+  const ageingMax = Math.max(1, ...ageing.map((a) => a.value));
+
+  /* ---- actions ---- */
+  const cycleFilter = () => setFilter((f) => FILTER_CYCLE[(FILTER_CYCLE.indexOf(f as RegisterFilter) + 1) % FILTER_CYCLE.length] ?? "All");
+  const exportRegister = () => {
+    if (!filtered.length) return notice.show("Nothing to export in this view.");
+    downloadCsv(
+      `complaints-${new Date().toISOString().slice(0, 10)}`,
+      ["Complaint ID", "Category", "Related case", "Owner", "Priority", "Status", "Received", "SLA", "Contact"],
+      filtered.map((r) => [r.id, r.category, r.relatedCase, r.owner, r.priority, r.status, r.received, r.slaRemaining, r.contact]),
+    );
+  };
+  const assign = async () => {
+    const version = act.versionOf(rec);
+    if (version === undefined) return;
+    const person = await act.pick("/users?status=ACTIVE&limit=100", `Assign ${selected.id} to`);
+    if (!person) return;
+    await act.post(`/complaints/${recId}/assign`, { version, assigneeId: text(person.id, "") }, `Assigned to ${text(person.name)}.`);
+  };
+  const escalate = async () => {
+    const version = act.versionOf(rec);
+    if (version === undefined) return;
+    const reason = act.ask(`Why escalate ${selected.id}? (at least 5 characters)`, 5);
+    if (!reason) return;
+    await act.post(`/complaints/${recId}/escalate`, { version, reason }, "Complaint escalated.");
+  };
+  const addResolution = async () => {
+    let version = act.versionOf(rec);
+    if (version === undefined) return;
+    if (text(rec?.status, "") !== "INVESTIGATING") {
+      const note = act.ask("An investigation note is needed before resolving. What was found?", 2);
+      if (!note) return;
+      const updated = await act.post(`/complaints/${recId}/investigation`, { version, note }, "Investigation note added.");
+      version = typeof updated?.version === "number" ? updated.version : undefined;
+      if (version === undefined) return;
+    }
+    const summary = act.ask("Resolution summary:", 2);
+    if (!summary) return;
+    const action = act.ask("Action taken:", 2);
+    if (!action) return;
+    await act.post(`/complaints/${recId}/resolve`, { version, summary, action }, "Resolution recorded.");
+  };
+  const reviewUrgent = () => {
+    setFilter("Urgent");
+    setActiveTab("records");
+  };
+  const confidentialQueue = () => {
+    setFilter("Confidential");
+    setActiveTab("records");
+  };
+  const canAssign = can("complaints.assign") && isOpen && !act.busy;
+  const canEdit = can("complaints.edit") && isOpen && !act.busy;
 
   return (
     <SuperAdminFrame active="knowledge-base">
@@ -234,10 +259,10 @@ export default function SA062Complaints() {
                     placeholder="Search records..."
                     className="min-w-[200px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
                   />
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
-                    Filter
+                  <button type="button" onClick={cycleFilter} title="Change the status shown" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                    Filter: {filter}
                   </button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={exportRegister} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
                     Export
                   </button>
                 </div>
@@ -280,11 +305,11 @@ export default function SA062Complaints() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Assign complaint</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <PrimaryButton onClick={assign} disabled={!canAssign}>Assign complaint</PrimaryButton>
+                  <button type="button" onClick={escalate} disabled={!canEdit} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                     Escalate
                   </button>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <button type="button" onClick={addResolution} disabled={!canEdit} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                     Add resolution
                   </button>
                 </div>
@@ -314,13 +339,13 @@ export default function SA062Complaints() {
 
                 <div>
                   <p className="mb-1.5 text-[15px] font-medium text-slate-500">
-                    Open complaint age · example distribution (8)
+                    Open complaint age · {open.length} open
                   </p>
                   <div className="grid grid-cols-4 items-end gap-3 pt-1">
-                    {AGEING_BARS.map((bar) => (
+                    {ageing.map((bar) => (
                       <div key={bar.label} className="flex flex-col items-center gap-1">
                         <span className="text-[15px] font-semibold text-slate-700">{bar.value}</span>
-                        <div className={`w-full rounded-t-md bg-blue-600 ${bar.height}`} />
+                        <div className="w-full rounded-t-md bg-blue-600" style={{ height: `${Math.max(4, Math.round((bar.value / ageingMax) * 40))}px` }} />
                         <span className="text-[15px] text-slate-500">{bar.label}</span>
                       </div>
                     ))}
@@ -360,8 +385,8 @@ export default function SA062Complaints() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Assign complaint</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <PrimaryButton onClick={assign} disabled={!canAssign}>Assign complaint</PrimaryButton>
+                  <button type="button" onClick={escalate} disabled={!canEdit} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
                     Escalate
                   </button>
                 </div>
@@ -374,16 +399,16 @@ export default function SA062Complaints() {
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Urgent / overdue</span>
                     <span className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[15px] font-semibold text-rose-700">
-                      02 / 02
+                      {count(urgentCount)} / {count(overdueCount)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Unacknowledged urgent</span>
-                    <span className="font-semibold text-slate-800">01</span>
+                    <span className="font-semibold text-slate-800">{count(unacknowledgedUrgent)}</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Confidential complaints</span>
-                    <span className="font-semibold text-slate-800">Restricted queue</span>
+                    <span className="font-semibold text-slate-800">{count(confidentialOpen)} open · restricted</span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
                     <span className="text-slate-600">Appeal / reopening</span>
@@ -395,8 +420,8 @@ export default function SA062Complaints() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <PrimaryButton>Review urgent</PrimaryButton>
-                  <button type="button" className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
+                  <PrimaryButton onClick={reviewUrgent}>Review urgent</PrimaryButton>
+                  <button type="button" onClick={confidentialQueue} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50">
                     Confidential queue
                   </button>
                 </div>
@@ -405,6 +430,7 @@ export default function SA062Complaints() {
           </div>
         </div>
       </div>
+      {notice.node}
     </SuperAdminFrame>
   );
 }
