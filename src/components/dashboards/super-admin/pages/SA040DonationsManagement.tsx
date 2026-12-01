@@ -1,8 +1,7 @@
 "use client";
 
-import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
-import { useNotice } from "@/components/dashboards/super-admin/kit";
-import { useFinanceScreen } from "@/lib/crm/useFinanceScreen";
+import { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import FinanceRegisterPage from "@/components/dashboards/super-admin/FinanceRegisterPage";
 
 /** SA-040 — Donations & Donor Management */
 const spec: ScreenSpec = {
@@ -47,7 +46,7 @@ const spec: ScreenSpec = {
       ["Communication consent", "Check preference"],
       ["Tax benefit", "Verify valid approval"],
     ],
-    actions: ["Review settings", "View history"],
+    actions: ["View funds", "View history"],
   },
   lower: {
     title: "Donation lifecycle",
@@ -70,7 +69,5 @@ const spec: ScreenSpec = {
 };
 
 export default function SA040DonationsManagement() {
-  const notice = useNotice();
-  const { wired, selectedIndex, setSelectedIndex, onAction } = useFinanceScreen(spec, notice.show);
-  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
+  return <FinanceRegisterPage spec={spec} />;
 }

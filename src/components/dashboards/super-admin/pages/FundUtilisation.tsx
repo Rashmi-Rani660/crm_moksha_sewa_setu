@@ -1,10 +1,9 @@
 "use client";
 
-import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
-import { useNotice } from "@/components/dashboards/super-admin/kit";
-import { useFinanceScreen } from "@/lib/crm/useFinanceScreen";
+import { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import FinanceRegisterPage from "@/components/dashboards/super-admin/FinanceRegisterPage";
 
-/** SA-045 — Fund Utilisation & Transparency (demo data). */
+/** SA-045 — Fund Utilisation & Transparency (live data). */
 const spec: ScreenSpec = {
   code: "SA-045",
   title: "Fund Utilisation & Transparency",
@@ -63,7 +62,5 @@ const spec: ScreenSpec = {
 };
 
 export default function FundUtilisation() {
-  const notice = useNotice();
-  const { wired, selectedIndex, setSelectedIndex, onAction } = useFinanceScreen(spec, notice.show);
-  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
+  return <FinanceRegisterPage spec={spec} />;
 }

@@ -1,10 +1,9 @@
 "use client";
 
-import RegisterScreen, { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
-import { useNotice } from "@/components/dashboards/super-admin/kit";
-import { useFinanceScreen } from "@/lib/crm/useFinanceScreen";
+import { type ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
+import FinanceRegisterPage from "@/components/dashboards/super-admin/FinanceRegisterPage";
 
-/** SA-041 — Donation Receipts & Reconciliation (demo data). */
+/** SA-041 — Donation Receipts & Reconciliation (live data). */
 const spec: ScreenSpec = {
   code: "SA-041",
   title: "Donation Receipts & Reconciliation",
@@ -66,7 +65,5 @@ const spec: ScreenSpec = {
 };
 
 export default function DonationReceipts() {
-  const notice = useNotice();
-  const { wired, selectedIndex, setSelectedIndex, onAction } = useFinanceScreen(spec, notice.show);
-  return <><RegisterScreen spec={wired} selectedIndex={selectedIndex} onSelectRow={setSelectedIndex} onAction={onAction} />{notice.node}</>;
+  return <FinanceRegisterPage spec={spec} />;
 }

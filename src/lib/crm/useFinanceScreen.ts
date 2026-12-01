@@ -444,8 +444,7 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
       }
       return;
     }
-    show(`${action} refreshed.`);
-    reloadAll();
+    show(`"${action}" is not connected yet on this screen.`);
   }
 
   return { wired, selectedIndex, setSelectedIndex, onAction, mutation, canView, summary: s, reloadAll, can };
