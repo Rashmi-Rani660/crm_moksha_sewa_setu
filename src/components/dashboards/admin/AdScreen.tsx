@@ -39,6 +39,7 @@ import { useScreenActions } from "@/lib/crm/useScreenActions";
 import { bindAdminScreen } from "@/lib/crm/bindScreens";
 import { useEntityTab } from "@/lib/crm/useResource";
 import { fieldName } from "@/lib/crm/formFields";
+import VolunteerPanel from "@/components/dashboards/super-admin/VolunteerPanel";
 
 const ink = "text-[#1a1d36]";
 
@@ -697,6 +698,9 @@ function ScreenView({ s: original, active }: { s: Screen; active?: string }) {
   const live = useDslData(original.code, tab, query, requestedSelected, notice.show);
   const actions = useScreenActions(live, notice.show);
   const s = bindAdminScreen(original, live, actions);
+  // AD-017: a volunteer opens in the full volunteer panel (onboarding, app account, assignments, hours).
+  const isVolunteers = original.code === "AD-017" && live.enabled;
+  const [volunteerId, setVolunteerId] = useState<string | null>(null);
 
   const activeView = s.views?.[tab];
   const tabIndex = s.tabs.indexOf(tab);
@@ -738,13 +742,23 @@ function ScreenView({ s: original, active }: { s: Screen; active?: string }) {
     onSelect: (i) => {
       setSelectedByTab((prev) => ({ ...prev, [tab]: i }));
       if (live.enabled) live.chooseIndex(i);
+      const rowId = live.rows[i]?.id;
+      if (isVolunteers && isMain && typeof rowId === "string") setVolunteerId(rowId);
     },
     query,
     setQuery,
     status: effectiveStatus,
     setStatus,
     statusOptions,
-    act: (label) => live.enabled ? void actions.act(label) : notice.show(actionMessage(label, selId)),
+    act: (label) => {
+      if (isVolunteers && /^(Review volunteer|View availability|Review training)$/.test(label)) {
+        const vid = String(live.selectedRecord?.id ?? "");
+        if (vid) setVolunteerId(vid);
+        else notice.show("Select a volunteer in the list first.");
+        return;
+      }
+      return live.enabled ? void actions.act(label) : notice.show(actionMessage(label, selId));
+    },
     canAct: live.enabled ? actions.canAct : undefined,
     setField: live.enabled ? actions.setField : undefined,
     empty: live.enabled ? live.empty : undefined,
@@ -861,6 +875,7 @@ function ScreenView({ s: original, active }: { s: Screen; active?: string }) {
           );
         })}
       </div>
+      {volunteerId && <VolunteerPanel id={volunteerId} show={notice.show} onClose={() => setVolunteerId(null)} onChanged={() => live.reload()} />}
       {notice.node}
     </AdminFrame>
   );
