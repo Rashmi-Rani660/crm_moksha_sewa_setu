@@ -21,9 +21,9 @@ const spec: ScreenSpec = {
   register: {
     title: "Donation & donor register",
     columns: [
-      { label: "Donation ID", w: 110 },
+      { label: "Date", w: 110 },
       { label: "Donor", w: 140 },
-      { label: "Channel", w: 120 },
+      { label: "Cause · type", w: 120 },
       { label: "Amount", w: 100 },
       { label: "Receipt", w: 100 },
       { label: "Status", w: 115, pill: true },

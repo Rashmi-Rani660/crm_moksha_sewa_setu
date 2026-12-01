@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDashboardData } from "@/lib/crm/useDashboardData";
 import { useCrmQuery } from "@/lib/api/useCrmQuery";
-import { EMPTY, count, at, records, text, type CrmRecord } from "@/lib/crm/data";
+import { EMPTY, count, at, money, records, text, type CrmRecord } from "@/lib/crm/data";
 import {
   Bell,
   CircleCheck,
@@ -170,6 +170,20 @@ export default function SA001Dashboard() {
   const notice = useNotice();
   const live = useDashboardData();
   const cities = useCrmQuery<CrmRecord[]>(live.can("geography.view") ? "/geography/cities" : null);
+  // GET /finance/summary — donations (from the website / CMS), expenses, income less expenses
+  const fin = useCrmQuery<CrmRecord>(live.can("finance.view") ? "/finance/summary" : null);
+  const f = fin.data;
+  const donationsFy = Number(at(f, "donations.donationsThisYear") ?? 0);
+  const expensesFy = Number(f?.expensesPaid ?? 0);
+  const pendingExpenseAmt = Number(at(f, "expenses.submitted.amount") ?? 0) + Number(at(f, "expenses.awaitingPayment.amount") ?? 0);
+  const financeLive: readonly (readonly [string, string])[] = f
+    ? [
+        ["Income less expenses", f.incomeLessExpenses === null || f.incomeLessExpenses === undefined ? EMPTY : money(f.incomeLessExpenses)],
+        ["Pending expense approvals", money(pendingExpenseAmt)],
+        ["Reconciliation pending", count(at(f, "donations.reconciliationDue"))],
+      ]
+    : financeRows;
+  const spendPct = donationsFy > 0 ? Math.min(100, Math.round((expensesFy / donationsFy) * 100)) : 0;
   const liveAlerts = alerts.map(a => ({ ...a, count: live.value(a.label) }));
 
   return (
@@ -185,8 +199,8 @@ export default function SA001Dashboard() {
         <KpiTile tone="purple" icon={Users} value={live.value("Active cases")} label="Active cases" sub="Live" />
         <KpiTile tone="sky" icon={Layers} value={live.value("Completed")} label="Completed" sub="This month" />
         <KpiTile tone="red" icon={Radio} value={live.value("Emergency")} label="Emergency" sub="Immediate attention" />
-        <KpiTile tone="orange" icon={Bell} value={live.value("Donations")} label="Donations" sub="FY 26 – 27" />
-        <KpiTile tone="purple" icon={CircleCheck} value={live.value("Expenses")} label="Expenses" sub="FY 26 – 27" />
+        <KpiTile tone="orange" icon={Bell} value={f ? money(donationsFy) : live.value("Donations")} label="Donations" sub={f ? `FY ${text(f.fy, "")} · ${count(at(f, "donations.donationCountThisYear"))} gifts` : "FY 26 – 27"} />
+        <KpiTile tone="purple" icon={CircleCheck} value={f ? money(expensesFy) : live.value("Expenses")} label="Expenses" sub={f ? `FY ${text(f.fy, "")} · paid` : "FY 26 – 27"} />
       </KpiRow>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
@@ -248,13 +262,13 @@ export default function SA001Dashboard() {
       {/* Row 3 */}
       <div className="grid gap-[10px] sm:grid-cols-2 lg:grid-cols-3">
         <Panel title="Financial control · FY" bodyClassName="flex flex-col gap-[5px] pt-[3px]">
-          <StatRows rows={financeRows} />
+          <StatRows rows={financeLive} />
           <div className="mt-auto flex flex-col gap-[4px] pt-[2px]">
             <div className="flex items-center justify-between text-[15.5px] font-semibold">
               <span>Expenses / donations</span>
-              <b>{EMPTY}</b>
+              <b>{f ? `${money(expensesFy)} / ${money(donationsFy)}` : EMPTY}</b>
             </div>
-            <Bar pct={0} />
+            <Bar pct={spendPct} />
           </div>
         </Panel>
         <Panel title="Coverage & training" bodyClassName="flex flex-col gap-[5px] pt-[3px] text-[14.4px] font-semibold">

@@ -21,8 +21,8 @@ const spec: ScreenSpec = {
   register: {
     title: "Donation settlement register",
     columns: [
-      { label: "Transaction", w: 132 },
-      { label: "Channel", w: 106 },
+      { label: "Donor · date", w: 132 },
+      { label: "Type", w: 106 },
       { label: "Amount", w: 109, align: "right" },
       { label: "Bank match", w: 164 },
       { label: "Receipt", w: 111 },
