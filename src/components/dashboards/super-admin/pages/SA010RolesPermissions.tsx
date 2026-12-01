@@ -154,16 +154,16 @@ export default function SA010RolesPermissions() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {tab === "Change History" ? (
-          <Panel title="Change history" className="lg:min-h-0 lg:flex-1" bodyClassName="flex flex-col pt-[6px]">
+          <Panel title="Change history" bodyClassName="flex flex-col pt-[6px]">
             {(history.data ?? []).map((h) => (
               <KV key={h.id} k={h.summary} v={`${shortDateTime(h.at)} • Applied`} className="py-[6px]" />
             ))}
             {!history.data?.length && <p className="py-[6px] text-[15px] font-medium text-[#5b6280]">{history.loading ? "Loading…" : history.error ?? "No access profile changes recorded yet."}</p>}
           </Panel>
         ) : (
-          <div className="grid gap-[10px] lg:min-h-0 lg:flex-1 lg:grid-cols-[68fr_32fr] lg:[grid-template-rows:minmax(0,1fr)]">
+          <div className="grid gap-[10px] lg:grid-cols-2">
             {showMatrix && (
               <Panel title={`Module permissions — ${role?.name ?? level}`} bodyClassName="flex flex-col gap-[8px] pt-[6px]">
                 <div className="grid gap-[10px] sm:grid-cols-2">
@@ -177,7 +177,7 @@ export default function SA010RolesPermissions() {
                   </div>
                 </div>
 
-                <TableWrap className="min-h-0 flex-1 overflow-auto">
+                <TableWrap className="min-h-0 flex-1 overflow-x-auto">
                   <Thead>
                     {["Module", "View", "Create", "Edit", "Approve", "Export", "Assign", "Archive", "Manage"].map((h) => (
 <th key={h} className={`${th} px-[6px] py-[6px] text-[14px]`}>{h}</th>
@@ -245,14 +245,14 @@ export default function SA010RolesPermissions() {
             )}
 
             {showRight && (
-              <div className="flex min-h-0 flex-col gap-[10px]">
-                <Panel title="Access level summary" className="lg:min-h-0 lg:flex-[24_1_0]" bodyClassName="flex flex-col gap-[4px] pt-[4px]">
+              <div className="flex flex-col gap-[10px]">
+                <Panel title="Access level summary" bodyClassName="flex flex-col gap-[4px] pt-[4px]">
                   {levelSummary.map(([k, v]) => (
                     <KV key={k} k={k} v={v} className="py-[3px]" />
                   ))}
                 </Panel>
 
-                <Panel title="Scope & security" className="lg:min-h-0 lg:flex-[42_1_0]" bodyClassName="flex flex-col justify-between py-[4px]">
+                <Panel title="Scope & security" bodyClassName="flex flex-col justify-between py-[4px]">
                   {scopeChecks.map((label) => {
                     // Enforced by the server for every profile; shown, not switchable.
                     const on = true;
@@ -283,7 +283,7 @@ export default function SA010RolesPermissions() {
                   })}
                 </Panel>
 
-                <Panel title="Effective access preview" className="lg:min-h-0 lg:flex-[34_1_0]" bodyClassName="flex flex-col gap-[3px] pt-[4px]">
+                <Panel title="Effective access preview" bodyClassName="flex flex-col gap-[3px] pt-[4px]">
                   {effective.map(([k, v]) => (
                     <KV
                       key={k}

@@ -107,8 +107,8 @@ function Panel({ title, children, className = "" }: { title: string; children: R
       className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[7px] border border-[#d6deea] bg-[#f8fbff] shadow-[0_1px_4px_rgba(20,45,90,0.08)] ${className}`}
     >
       <h2 className={`flex h-[34px] shrink-0 items-center border-b border-[#e0e8f2] bg-[#fbfcfe] px-[12px] pt-px text-[15.6px] font-semibold ${ink}`}>{title}</h2>
-      {/* never clip: content taller than the panel scrolls inside it */}
-      <div className="min-h-0 flex-1 overflow-auto overscroll-contain px-[12px] pb-[10px] pt-[6px] [scrollbar-width:thin]">{children}</div>
+      {/* content flows; wide content scrolls sideways only */}
+      <div className="min-h-0 flex-1 overflow-x-auto overscroll-x-contain px-[12px] pb-[10px] pt-[6px] [scrollbar-width:thin]">{children}</div>
     </section>
   );
 }
@@ -188,7 +188,7 @@ export default function RegisterScreen({
 
   return (
     <SuperAdminFrame active={spec.active}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0">
+      <div className="flex flex-1 flex-col gap-3 lg:gap-0">
         {/* heading */}
         <div className="flex flex-col gap-3 lg:h-[48px] lg:flex-row lg:items-start lg:gap-[12px]">
           <div className="flex min-w-0 items-start gap-[8px]">
@@ -248,7 +248,7 @@ export default function RegisterScreen({
         </div>
 
         {/* panels */}
-        <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:min-h-0 lg:flex-1 lg:[grid-template-columns:771fr_385fr] lg:[grid-template-rows:304fr_194fr] lg:gap-[12px]">
+        <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:grid-cols-2 lg:gap-[12px]">
           <Panel title={register.title}>
             <div className="flex gap-[6px]">
               <label className="flex h-[31px] min-w-0 flex-1 items-center rounded-[6px] border border-[#c9d2e0] bg-white px-[9px] focus-within:border-[#5b7fe0]">

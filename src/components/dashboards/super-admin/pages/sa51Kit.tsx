@@ -132,7 +132,7 @@ export function Panel({
           </h2>
         </header>
       )}
-      <div className={`min-h-0 flex-1 px-[14px] pb-[9px] pt-[7px] ${bodyClassName}`}>
+      <div className={`flex-1 px-[14px] pb-[9px] pt-[7px] ${bodyClassName}`}>
         {children}
       </div>
     </section>

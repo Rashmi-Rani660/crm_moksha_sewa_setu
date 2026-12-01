@@ -214,13 +214,12 @@ export default function SA008Users() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Main — admin & user register */}
         {mainPanel && (
           <Panel
             title="Admin & user register"
             note={`(${filtered.length})`}
-            className="lg:min-h-0 lg:flex-[376_1_0]"
             bodyClassName="flex flex-col px-[10px] pt-[8px]"
             action={
               <div className="hidden items-center gap-[8px] lg:flex">
@@ -332,9 +331,9 @@ export default function SA008Users() {
         {/* Bottom row — access & security, account lifecycle, user scope */}
         {bottomRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[230_1_0] ${
+            className={`grid gap-[10px] ${
               bottomCount >= 3 ? "lg:grid-cols-3" : bottomCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            }`}
           >
             {showAccess && (
               <Panel title="Access & security" bodyClassName="flex flex-col pt-[4px]">

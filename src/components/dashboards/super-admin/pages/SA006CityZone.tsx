@@ -140,13 +140,13 @@ export default function SA006CityZone() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Top row — city list + geographical hierarchy */}
         {topRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[300_1_0] ${
-              topCount === 2 ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            className={`grid gap-[10px] ${
+              topCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
+            }`}
           >
             {showCity && (
               <Panel title="City list" bodyClassName="flex flex-col pt-[6px]">
@@ -209,9 +209,9 @@ export default function SA006CityZone() {
         {/* Bottom row — readiness, routing, controls */}
         {bottomRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[275_1_0] ${
+            className={`grid gap-[10px] ${
               bottomCount === 3 ? "lg:grid-cols-3" : bottomCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            }`}
           >
             {showReadiness && (
               <Panel title="Activation readiness" bodyClassName="flex flex-col pt-[4px]">

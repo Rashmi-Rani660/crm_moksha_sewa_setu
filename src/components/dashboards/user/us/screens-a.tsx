@@ -17,7 +17,7 @@ import { useNotice } from "@/components/dashboards/super-admin/kit";
 import { Btn, Btns, Card, Field, Lines, Note, SearchBox, SelectBox, Table, Tiles, UserFrame, btnOutline, btnSolid } from "./kit";
 import { usRoutes } from "./routes";
 
-const rows2 = "grid gap-[10px] lg:min-h-0 lg:flex-1";
+const rows2 = "grid gap-[10px] lg:flex-1";
 
 /* --------------------------------- US-001 ---------------------------------- */
 
@@ -58,8 +58,8 @@ export function US001MyWorkDashboard() {
           ),
         )}
       </div>
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.55fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Priority work" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-wrap items-center gap-[8px] rounded-[6px] bg-[#eef3fb] px-[8px] py-[5px] text-[13px] font-normal">
               <span>Next action: {text(at(live.data,"myWork.tasks.0.title"))}</span>
@@ -79,7 +79,7 @@ export function US001MyWorkDashboard() {
             <div><Link href={usRoutes.planner} className={btnSolid}>Open planner</Link></div>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-3 lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-3 ">
           <Card title="Admin instructions" bodyClassName="flex flex-col gap-[10px]">
             <Lines rows={[]} />
             <div><Link href={usRoutes.notifications} className={btnSolid}>View instructions</Link></div>
@@ -118,8 +118,8 @@ export function US002WorkPlanner() {
           { value: EMPTY, label: "Handover pending", tone: "purple" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.6fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title={`Today • ${day} Nov 2026`} bodyClassName="flex flex-col gap-[10px]">
             <Table
               cols={["Time", "Work / event", "Status", "Action"]}
@@ -165,7 +165,7 @@ export function US002WorkPlanner() {
             <div><Btn solid disabled={live.mutation.busy || !live.can("planner.create")} onClick={live.handover}>Prepare handover</Btn></div>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Pending work transfer" bodyClassName="flex flex-col gap-[10px]">
             <Table cols={["Record", "Pending action", "Receiving owner"]} rows={records(live.handovers.data).map(row => [text(row.summary),humanize(text(row.status,"")),text(at(row,"to.name"))])} />
             <div><Btn solid disabled={live.mutation.busy || !live.can("planner.create")} onClick={live.handover}>Submit handover</Btn></div>
@@ -216,8 +216,8 @@ export function US003Notifications() {
           { value: EMPTY, label: "Announcements", tone: "purple" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.7fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My notifications" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />
@@ -239,7 +239,7 @@ export function US003Notifications() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-2 lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2 ">
           <Card title="Announcements & reminders" bodyClassName="flex flex-col gap-[10px]">
             <Lines rows={[["Updated SOP",EMPTY],["Training refresher",EMPTY],["Critical alerts",EMPTY]]} />
             <div><Btn solid disabled onClick={() => notice.show(EMPTY)}>View SOP</Btn></div>
@@ -270,8 +270,8 @@ export function US004MyProfile() {
           { value: EMPTY, label: "HRMS sync", tone: "green" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.5fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My employee profile" bodyClassName="flex flex-col gap-[10px]">
             <div className="grid gap-x-[8px] gap-y-[8px] sm:grid-cols-2">
               <Field label="Employee ID" value={text(profile?.crmId)} readOnly />
@@ -294,7 +294,7 @@ export function US004MyProfile() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Attendance history" bodyClassName="flex flex-col gap-[8px]">
             <Table cols={["Date", "In", "Out", "Status"]} rows={records(live.attendance.data?.days).map(row => [shortDate(text(row.day,"")),clock(text(row.checkInAt,"")),clock(text(row.checkOutAt,"")),humanize(text(row.status,""))])} />
             <Note>{count(at(live.attendance.data,"totals.present"))}</Note>
@@ -338,8 +338,8 @@ export function US005SewaRequests() {
           { value: EMPTY, label: "Digital leads", tone: "purple" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,2fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[740fr_410fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My requests & leads" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />
@@ -376,7 +376,7 @@ export function US005SewaRequests() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-2 lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2 ">
           <Card title="Channel intake">
             <Lines rows={[["Helpline / WhatsApp",EMPTY],["Website",live.metric("byChannelThisMonth.WEBSITE")],["Google Ads / social",EMPTY]]} />
           </Card>

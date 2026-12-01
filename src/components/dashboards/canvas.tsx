@@ -36,6 +36,8 @@ const RoleContext = createContext<Role>("user");
 /** Role of the dashboard being shown. */
 export const useDashboardRole = () => useContext(RoleContext);
 
+const ScrollableContext = createContext(false);
+
 /** Most the content may be stretched sideways to fill a wide window. */
 const MAX_STRETCH = 1.5;
 
@@ -49,11 +51,14 @@ const canvasVars = (sidebar: number) =>
 export function DashboardCanvas({
   role,
   active,
+  scrollable = false,
   children,
 }: {
   role: Role;
   /** Open section slug (section pages). */
   active?: string;
+  /** Let the full page scroll vertically instead of clipping to 901px height. */
+  scrollable?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -90,16 +95,21 @@ export function DashboardCanvas({
     <SidebarWidth.Provider value={sidebarWidth}>
       <MenuToggle.Provider value={toggle}>
         <RoleContext.Provider value={role}>
+          <ScrollableContext.Provider value={scrollable}>
           <div
             style={canvasVars(collapsed ? 0 : sidebarWidth)}
-            className="flex min-h-dvh bg-[#f3f6fb] font-hind subpixel-antialiased text-[#0b0c36] lg:[height:max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:[min-height:0] lg:[width:calc(var(--vw,1600)*1px/var(--z))] lg:overflow-hidden lg:[zoom:var(--z)]"
+            className={`flex min-h-dvh bg-[#f3f6fb] font-hind subpixel-antialiased text-[#0b0c36] lg:[width:calc(var(--vw,1600)*1px/var(--z))] lg:[zoom:var(--z)] ${
+              scrollable
+                ? "lg:h-auto lg:min-h-[max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:overflow-x-hidden"
+                : "lg:[height:max(901px,calc(var(--vh,901)*1px/var(--z)))] lg:[min-height:0] lg:overflow-hidden"
+            }`}
           >
             <div
               id="dashboard-sidebar"
               className={
                 drawer
                   ? "fixed inset-y-0 left-0 z-50 overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.35)] lg:static lg:shadow-none"
-                  : `hidden shrink-0 ${collapsed ? "" : "lg:block"}`
+                  : `hidden shrink-0 ${collapsed ? "" : "lg:block"} ${scrollable ? "lg:self-stretch" : ""}`
               }
             >
               <Sidebar spec={shell.sidebar} role={role} active={active} onNavigate={() => setDrawer(false)} />
@@ -111,12 +121,15 @@ export function DashboardCanvas({
               <TopBar spec={shell.topBar} role={role} menuOpen={drawer || !collapsed} />
               <main
                 style={{ "--inner": `${DESIGN_W - sidebarWidth}px` } as CSSProperties}
-                className={`${MOBILE_GRID} lg:relative lg:overflow-visible lg:mx-auto lg:block lg:h-[901px] lg:w-[var(--inner)] lg:gap-0 lg:p-0 lg:[transform:scaleX(var(--k))]`}
+                className={`${MOBILE_GRID} lg:relative lg:overflow-visible lg:mx-auto lg:block lg:w-[var(--inner)] lg:gap-0 lg:p-0 lg:[transform:scaleX(var(--k))] ${
+                  scrollable ? "lg:h-auto lg:min-h-[901px] lg:pt-[60px]" : "lg:h-[901px]"
+                }`}
               >
                 {children}
               </main>
             </div>
           </div>
+          </ScrollableContext.Provider>
         </RoleContext.Provider>
       </MenuToggle.Provider>
     </SidebarWidth.Provider>
@@ -189,6 +202,7 @@ export function Box({
   chromeStyle?: CSSProperties;
 }) {
   const sb = useContext(SidebarWidth);
+  const scrollable = useContext(ScrollableContext);
   const [phone, tablet] = span ?? inferSpan(w, h, fit);
   const style = {
     "--x": `${x - sb}px`,
@@ -198,6 +212,9 @@ export function Box({
     // design width → cell width (unitless px from --vw, see MOBILE_GRID)
     "--fill": `calc(((var(--vw, 390) - 24 - (var(--cols) - 1) * 12) / var(--cols) * var(--span) + (var(--span) - 1) * 12) / ${w})`,
   } as CSSProperties;
+  const desktopPos = scrollable && fit === "fluid"
+    ? "relative lg:static lg:h-auto lg:min-h-[var(--h)] lg:w-[var(--w)]"
+    : `relative lg:absolute lg:left-[var(--x)] lg:top-[var(--y)] ${zoomClass[fit]}`;
   return (
     <div
       style={{ "--sp-p": phone, "--sp-t": tablet, ...chromeStyle } as CSSProperties}
@@ -206,7 +223,7 @@ export function Box({
       <Tag
         aria-label={label}
         style={style}
-        className={`relative lg:absolute lg:left-[var(--x)] lg:top-[var(--y)] ${zoomClass[fit]} ${className}`}
+        className={`${desktopPos} ${className}`}
       >
         {children}
       </Tag>

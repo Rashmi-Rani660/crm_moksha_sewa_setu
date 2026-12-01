@@ -288,7 +288,7 @@ export default function SaScreen({ id }: { id: string }) {
 
       <Tabs tabs={s.tabs} value={tab} onChange={setTab} className="[&_button]:!font-medium" />
 
-      <div className="grid gap-[10px] lg:h-[352px] lg:grid-cols-[945fr_400fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className="grid gap-[10px] lg:grid-cols-2">
         <Panel title={tabView ? tabView.title : s.main.title} className="[&_h2]:!font-medium" bodyClassName="pt-[4px]">
           {tabView ? (
             <DataTable cols={tabView.cols} rows={tabView.rows} statusCol={tabView.statusCol} />
@@ -304,7 +304,7 @@ export default function SaScreen({ id }: { id: string }) {
         </Panel>
       </div>
 
-      <div className="grid gap-[10px] lg:h-[236px] lg:grid-cols-[945fr_400fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className="grid gap-[10px] lg:grid-cols-2">
         <Panel title={s.lowerLeft.title} className="[&_h2]:!font-medium" bodyClassName="pt-[4px]">
           {s.lowerLeft.chart ? (
             <Chart points={s.lowerLeft.chart.points} note={s.lowerLeft.chart.note} />

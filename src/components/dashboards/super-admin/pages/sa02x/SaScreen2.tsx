@@ -274,7 +274,7 @@ export default function SaScreen2({ id }: { id: string }) {
 
       <Tabs tabs={s.tabs} value={tab} onChange={setTab} className="[&_button]:!font-medium" />
 
-      <div className="grid gap-[10px] lg:h-[378px] lg:grid-cols-[945fr_400fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className="grid gap-[10px] lg:grid-cols-2">
         <Panel title={view ? view.title : s.main.title} className="[&_h2]:!font-medium" bodyClassName="pt-[4px]">
           {view ? (
             <DataTable t={view.table} />
@@ -296,7 +296,7 @@ export default function SaScreen2({ id }: { id: string }) {
         </Panel>
       </div>
 
-      <Panel title={s.bottom.title} className="lg:h-[202px] [&_h2]:!font-medium" bodyClassName="pt-[4px]">
+      <Panel title={s.bottom.title} className="[&_h2]:!font-medium" bodyClassName="pt-[4px]">
         {s.bottom.steps && <Flow steps={s.bottom.steps} />}
         {s.bottom.rows && <Lines rows={s.bottom.rows} row={row} />}
         {s.bottom.table && <DataTable t={s.bottom.table} compact />}

@@ -93,6 +93,8 @@ export type Row = {
   w?: number[];
   /** Display position of each panel when it differs from `panels` order (the main table stays panels[0]). */
   order?: number[];
+  /** Explicit column count when fewer panels occupy only the left columns (e.g. cols: 3). */
+  cols?: number;
   panels: Panel[];
 };
 
@@ -126,6 +128,8 @@ export type Screen = {
   tabLinks?: Record<string, string>;
   /** AD-031+ heading: only DEMO DATA + screen switcher. */
   plain?: boolean;
+  /** Optional custom options for the left header scope select (e.g. AD-028 "All learners"). */
+  scopeOptions?: readonly string[];
   /** AD-021+ heading: "27 Nov · demo snapshot" instead of the department switcher. */
   snapshot?: boolean;
   /** Breadcrumb suffix (AD-001 … AD-010: "• Assigned scope only"). */

@@ -68,9 +68,9 @@ export default function SA057VirtualTrainer() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Virtual trainer configuration" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Virtual trainer configuration" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="overflow-x-auto rounded-[8px] border border-[#e3e7ef]">
               <table className="w-full min-w-max border-collapse">
                 <thead>
@@ -101,7 +101,7 @@ export default function SA057VirtualTrainer() {
             </div>
           </Panel>
 
-          <Panel title="Scenario quality checks" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Scenario quality checks" bodyClassName="pt-[6px]">
             <Sa51Lifecycle
               steps={["Configure", "Practice", "Evaluate", "Human review", "Publish"]}
               meta={[
@@ -112,8 +112,8 @@ export default function SA057VirtualTrainer() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Virtual trainer · practice sandbox" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Virtual trainer · practice sandbox" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="flex flex-col gap-[8px] text-[14px] leading-[1.4]">
               <div className="rounded-[8px] border border-[#dce4f2] bg-[#f4f7fd] px-[10px] py-[8px] text-[#1a1d36]">
                 <b className="block text-[#0b0c36]">Sewa Sathi</b>
@@ -140,7 +140,7 @@ export default function SA057VirtualTrainer() {
             </div>
           </Panel>
 
-          <Panel title="Trainer release & cost control" className="lg:flex-1" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+          <Panel title="Trainer release & cost control" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Voice / text budget", "Separate limits"],

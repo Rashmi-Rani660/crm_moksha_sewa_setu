@@ -79,9 +79,9 @@ export default function SA060Recognition() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Recognition register" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Recognition register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -128,7 +128,7 @@ export default function SA060Recognition() {
             </div>
           </Panel>
 
-          <Panel title="Contribution & recognition lifecycle" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Contribution & recognition lifecycle" bodyClassName="pt-[6px]">
             <Sa51Lifecycle
               steps={["Nominate", "Verify evidence", "Independent review", "Approve", "Recognise"]}
               meta={[
@@ -139,8 +139,8 @@ export default function SA060Recognition() {
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Recognition preview" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Recognition preview" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="rounded-[8px] border border-[#dce4f2] bg-[#f4f7fd] px-[12px] py-[14px] text-center text-[14px] leading-[1.5] text-[#1a1d36]">
               <p className="font-bold tracking-[0.2px] text-[#0b0c36]">SEWA EXCELLENCE</p>
               <p className="mt-[8px]">Certificate of Appreciation</p>
@@ -157,7 +157,7 @@ export default function SA060Recognition() {
             </div>
           </Panel>
 
-          <Panel title="Fair recognition controls" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Fair recognition controls" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Staff / volunteer", "Separate records"],

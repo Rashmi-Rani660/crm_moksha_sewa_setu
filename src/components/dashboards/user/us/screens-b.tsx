@@ -17,7 +17,7 @@ import { useNotice } from "@/components/dashboards/super-admin/kit";
 import { Btn, Btns, Card, CheckItem, DropZone, Field, Flow, Lines, Note, Progress, SearchBox, SelectBox, Table, TextArea, Tiles, UserFrame, btnOutline, btnSolid } from "./kit";
 import { usRoutes } from "./routes";
 
-const rows2 = "grid gap-[10px] lg:min-h-0 lg:flex-1";
+const rows2 = "grid gap-[10px] lg:flex-1";
 
 /* --------------------------------- US-006 ---------------------------------- */
 
@@ -64,7 +64,7 @@ export function US006CreateRequest() {
 
   return (
     <UserFrame code="US-006" active="sewa-requests" title="Create & Update Sewa Request">
-      <div className="grid gap-[10px] lg:min-h-0 lg:flex-1 lg:grid-cols-[690fr_460fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className="grid gap-[10px] lg:grid-cols-2">
         <Card title="Request form • Draft" bodyClassName="flex flex-col gap-[8px]">
           <div className="flex flex-col gap-[8px] sm:flex-row">
             <div className="min-w-0 flex-1"><Field value={mobileSearch} onChange={setMobileSearch} placeholder="Find existing contact by mobile" /></div>
@@ -137,8 +137,8 @@ export function US007Verification() {
           { value: humanize(text(at(live.detail.data,"legal.state"),"")), label: "Legal gate", tone: "red" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,2.75fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[670fr_480fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Verification checklist • REQ-26-1101" bodyClassName="flex flex-col gap-[8px]">
             <Table
               cols={["Document / check", "Status", "Action"]}
@@ -211,8 +211,8 @@ export function US008MyCases() {
           { value: EMPTY, label: "Awaiting clearance", tone: "orange" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.6fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[715fr_435fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My assigned cases" bodyClassName="flex flex-col gap-[8px]">
             <div className="flex flex-col gap-[8px] sm:flex-row">
               <SearchBox value={q} onChange={setQ} placeholder="Search" />
@@ -247,7 +247,7 @@ export function US008MyCases() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[670fr_480fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="My case stages" bodyClassName="flex flex-col gap-[10px]">
             <Flow steps={["Assigned", "Verification", "In service", "Evidence", "Review"]} green={[1, 3]} />
             <Lines rows={[["Awaiting clearance",EMPTY],["In service",live.metric("byStage.IN_SERVICE")]]} />
@@ -282,8 +282,8 @@ export function US009CaseDetails() {
           { value: text(at(record,"owner.name")), label: "Owner", tone: "sky" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,1.45fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[640fr_500fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Case summary & quick update" bodyClassName="flex flex-col gap-[6px]">
             <Lines rows={[["Linked request", text(record?.requestNo)], ["Beneficiary", humanize(text(record?.beneficiaryCategory,""))], ["Service", Array.isArray(record?.services) ? record.services.join(" / ") : EMPTY], ["Location", text(at(record,"beneficiary.city"))], ["Contact", text(at(record,"beneficiary.requesterMobile"))], ["Current stage", humanize(text(record?.stage,""))]]} />
             <TextArea label="Progress note" value={note} onChange={setNote} />
@@ -312,7 +312,7 @@ export function US009CaseDetails() {
             </Btns>
           </Card>
         </div>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-2 lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:grid-cols-2 ">
           <Card title="Communication & evidence" bodyClassName="flex flex-col gap-[8px]">
             <Lines rows={[["Last official contact", EMPTY], ["Evidence", "Restricted access"], ["Expenses", "Submit separately"]]} />
             <div><Link href={`${usRoutes.completion}?id=${live.id ?? ""}`} className={btnSolid}>Add evidence</Link></div>
@@ -363,8 +363,8 @@ export function US010CaseCompletion() {
           { value: humanize(text(record?.stage,"")), label: "Closure", tone: "sky" },
         ]}
       />
-      <div className={`${rows2} lg:[grid-template-rows:minmax(0,3.3fr)_minmax(0,1fr)]`}>
-        <div className="grid gap-[10px] lg:min-h-0 lg:grid-cols-[615fr_535fr] lg:[grid-template-rows:minmax(0,1fr)]">
+      <div className={`${rows2} `}>
+        <div className="grid gap-[10px] lg:grid-cols-2">
           <Card title="Completion checklist" bodyClassName="flex flex-col gap-[4px]">
             <Progress value={(done / 5) * 100} label={`Completion checklist: ${done} of 5 steps · demo`} />
             <CheckItem label="Service completion recorded" checked disabled />

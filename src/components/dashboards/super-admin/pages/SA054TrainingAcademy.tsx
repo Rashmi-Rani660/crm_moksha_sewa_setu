@@ -88,9 +88,9 @@ export default function SA054TrainingAcademy() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Role-wise learning progress" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Role-wise learning progress" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -136,15 +136,15 @@ export default function SA054TrainingAcademy() {
             </div>
           </Panel>
 
-          <Panel title="Learning-track qualification progress" className="lg:flex-1" bodyClassName="flex flex-col justify-between pt-[6px]">
+          <Panel title="Learning-track qualification progress" bodyClassName="flex flex-col justify-between pt-[6px]">
             {qualificationBars.map((b) => (
               <Sa51ProgressBar key={b.label} label={b.label} pct={b.pct} />
             ))}
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Training deadlines & exceptions" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Training deadlines & exceptions" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Upcoming deadline", "30 Nov · demo"],
@@ -164,7 +164,7 @@ export default function SA054TrainingAcademy() {
             </div>
           </Panel>
 
-          <Panel title="Learner status · 156 enrolled" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Learner status · 156 enrolled" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Qualified", "134"],

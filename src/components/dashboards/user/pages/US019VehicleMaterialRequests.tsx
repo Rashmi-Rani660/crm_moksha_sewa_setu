@@ -107,8 +107,8 @@ export default function US019VehicleMaterialRequests() {
         ]}
       />
 
-      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:min-h-0 lg:flex-1 lg:[grid-template-rows:338fr_160fr] lg:gap-[12px]">
-        <div className="grid min-h-0 grid-cols-1 gap-3 lg:[grid-template-columns:750fr_406fr] lg:gap-[12px]">
+      <div className="grid grid-cols-1 gap-3 lg:mt-[9px] lg:flex-1 lg:gap-[12px]">
+        <div className="grid grid-cols-1 gap-3 lg:[grid-template-columns:750fr_406fr] lg:gap-[12px]">
           <UserPanel title="Request vehicle or materials">
             <div className="grid grid-cols-1 gap-x-[14px] gap-y-[6px] sm:grid-cols-2">
               <label className={`text-[13.8px] ${userInk}`}>

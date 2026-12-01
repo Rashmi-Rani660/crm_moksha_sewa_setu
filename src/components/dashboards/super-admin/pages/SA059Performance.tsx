@@ -89,9 +89,9 @@ export default function SA059Performance() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid min-h-0 flex-1 gap-[10px] lg:grid-cols-[1.85fr_1fr]">
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Performance review register" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Performance review register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>
               <Sa51SearchRow
                 value={q}
@@ -138,15 +138,15 @@ export default function SA059Performance() {
             </div>
           </Panel>
 
-          <Panel title="SLA performance · sample employees" className="lg:flex-1" bodyClassName="flex flex-col justify-between pt-[6px]">
+          <Panel title="SLA performance · sample employees" bodyClassName="flex flex-col justify-between pt-[6px]">
             {slaBars.map((b) => (
               <Sa51ProgressBar key={b.label} label={b.label} pct={b.pct} />
             ))}
           </Panel>
         </div>
 
-        <div className="flex min-h-0 flex-col gap-[10px]">
-          <Panel title="Performance context & review" className="lg:flex-[1.55]" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
+        <div className="flex flex-col gap-[10px]">
+          <Panel title="Performance context & review" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Period", "This month · demo"],
@@ -166,7 +166,7 @@ export default function SA059Performance() {
             </div>
           </Panel>
 
-          <Panel title="Review & improvement" className="lg:flex-1" bodyClassName="pt-[6px]">
+          <Panel title="Review & improvement" bodyClassName="pt-[6px]">
             <Sa51KvList
               rows={[
                 ["Review due", "05"],

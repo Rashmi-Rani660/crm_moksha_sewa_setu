@@ -128,13 +128,13 @@ export default function SA007Departments() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Top row — register + selected department */}
         {topRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[340_1_0] ${
-              topCount === 2 ? "lg:grid-cols-[55fr_45fr]" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            className={`grid gap-[10px] ${
+              topCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
+            }`}
           >
             {showRegister && (
               <Panel
@@ -242,9 +242,9 @@ export default function SA007Departments() {
         {/* Bottom row — reporting & permissions, automation & training */}
         {bottomRow && (
           <div
-            className={`grid gap-[10px] lg:min-h-0 lg:flex-[266_1_0] ${
+            className={`grid gap-[10px] ${
               bottomCount === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1"
-            } lg:[grid-template-rows:minmax(0,1fr)]`}
+            }`}
           >
             {showReporting && (
               <Panel title="Reporting & permissions" bodyClassName="flex flex-col pt-[4px]">

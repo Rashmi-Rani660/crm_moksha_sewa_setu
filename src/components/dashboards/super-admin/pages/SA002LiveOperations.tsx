@@ -165,9 +165,9 @@ export default function SA002LiveOperations() {
   const row2 = showVehicle || showStaff || showComm;
   const row3 = showMilestones || showActivity;
 
-  const row1Cols = showQueue && showStage ? "lg:grid-cols-[57fr_43fr]" : "lg:grid-cols-1";
+  const row1Cols = showQueue && showStage ? "lg:grid-cols-2" : "lg:grid-cols-1";
   const row2Count = [showVehicle, showStaff, showComm].filter(Boolean).length;
-  const row2Cols = row2Count === 3 ? "lg:grid-cols-[40fr_32fr_28fr]" : row2Count === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
+  const row2Cols = row2Count === 3 ? "lg:grid-cols-3" : row2Count === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
   const row3Cols = showMilestones && showActivity ? "lg:grid-cols-2" : "lg:grid-cols-1";
 
   return (
@@ -193,10 +193,10 @@ export default function SA002LiveOperations() {
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px]">
+      <div className="flex flex-1 flex-col gap-[10px]">
         {/* Row 1 — emergency queue + live case stage */}
         {row1 && (
-          <div className={`grid gap-[10px] ${row1Cols} lg:min-h-0 lg:flex-[205_1_0] lg:[grid-template-rows:minmax(0,1fr)]`}>
+          <div className={`grid gap-[10px] ${row1Cols}`}>
             {showQueue && (
               <Panel title="Emergency queue" note="• Ghaziabad">
                 <TableWrap>
@@ -261,7 +261,7 @@ export default function SA002LiveOperations() {
 
         {/* Row 2 — vehicle & GPS, staff, communication */}
         {row2 && (
-          <div className={`grid gap-[10px] ${row2Cols} lg:min-h-0 lg:flex-[243_1_0] lg:[grid-template-rows:minmax(0,1fr)]`}>
+          <div className={`grid gap-[10px] ${row2Cols}`}>
             {showVehicle && (
               <Panel title="Vehicle & GPS status" bodyClassName="flex flex-col pt-[3px]">
                 <TableWrap>
@@ -338,7 +338,7 @@ export default function SA002LiveOperations() {
 
         {/* Row 3 — milestones + live activity */}
         {row3 && (
-          <div className={`grid gap-[10px] ${row3Cols} lg:min-h-0 lg:flex-[154_1_0] lg:[grid-template-rows:minmax(0,1fr)]`}>
+          <div className={`grid gap-[10px] ${row3Cols}`}>
             {showMilestones && (
               <Panel title="Today's request milestones" bodyClassName="flex flex-col pt-[3px]">
                 <StatRows rows={milestoneRows} />

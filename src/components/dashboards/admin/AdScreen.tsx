@@ -28,7 +28,7 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { Box, DashboardCanvas } from "@/components/dashboards/canvas";
+import { DashboardCanvas } from "@/components/dashboards/canvas";
 import { tiles, useNotice, type TileTone } from "@/components/dashboards/super-admin/kit";
 import EncodencyBadge from "@/components/ui/EncodencyBadge";
 import { siteConfig } from "@/lib/config/site";
@@ -44,22 +44,20 @@ const ink = "text-[#1a1d36]";
 
 /* ---------------------------------- frame ---------------------------------- */
 
-const SB = 210;
-
 export function AdminFrame({ active, children }: { active?: string; children: ReactNode }) {
   return (
-    <DashboardCanvas role="admin" active={active}>
-      <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pb-[6px] lg:pt-[8px]">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-[7px]">{children}</div>
+    <DashboardCanvas role="admin" active={active} scrollable>
+      <div className="col-span-full flex min-h-0 w-full flex-col lg:min-h-[841px] lg:w-[1390px] lg:px-[18px] lg:pb-[10px] lg:pt-[8px]">
+        <div className="flex flex-1 flex-col gap-3 lg:gap-[10px]">{children}</div>
         <AdminFooter />
-      </Box>
+      </div>
     </DashboardCanvas>
   );
 }
 
 function AdminFooter() {
   return (
-    <footer className="relative z-10 mt-4 flex flex-col items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
+    <footer className="relative z-10 mt-4 flex flex-col items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-[10px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
       <p className="whitespace-nowrap">
         © {siteConfig.copyrightYear} {siteConfig.trust}
         <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />
@@ -557,7 +555,7 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     case "bars": {
       const max = Math.max(1, ...b.items.map(([, v]) => Number.isFinite(v) ? v : 0));
       return (
-        <div className="flex h-full min-h-[96px] flex-col">
+        <div className="flex h-[120px] min-h-[120px] flex-col">
           <div className="flex min-h-0 flex-1 items-end gap-[6px] px-[2px]">
             {b.items.map(([label, v]) => (
               <div key={label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
@@ -640,12 +638,11 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
 
 function PanelView({ p, ctx, title, order }: { p: Panel; ctx: Ctx; title: string; order: number }) {
   return (
-    <section aria-label={title} style={{ order }} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[12px] border border-[#e1e5ee] bg-white shadow-[0_3px_10px_rgba(30,50,110,0.07)] lg:h-full">
-      <h2 className="flex h-[35px] shrink-0 items-center border-b border-[#e1e5ee] bg-[#f4f7fc] px-[12px] pt-px text-[15px] font-bold tracking-[-0.3px] text-[#0b0c36]">
+    <section aria-label={title} style={{ order }} className="flex min-w-0 flex-col rounded-[12px] border border-[#e1e5ee] bg-white shadow-[0_3px_10px_rgba(30,50,110,0.07)] lg:h-full">
+      <h2 className="flex h-[35px] shrink-0 items-center rounded-t-[11px] border-b border-[#e1e5ee] bg-[#f4f7fc] px-[12px] pt-px text-[15px] font-bold tracking-[-0.3px] text-[#0b0c36]">
         <span className="truncate">{title}</span>
       </h2>
-      {/* never clip: content taller than the panel scrolls inside it */}
-      <div className="flex min-h-0 flex-1 flex-col gap-[4px] overflow-auto overscroll-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin]">
+      <div className="flex flex-1 flex-col gap-[5px] px-[12px] pb-[10px] pt-[8px]">
         {p.blocks.map((b, i) => (
           <div key={i} className={b.t === "bars" ? "min-h-0 flex-1" : "shrink-0"}>
             <BlockView b={b} ctx={ctx} />
@@ -662,9 +659,11 @@ const kpiIcons: LucideIcon[] = [House, Radio, Bell, CircleCheck, UsersRound, Net
 const kpiTones: TileTone[] = ["blue", "green", "orange", "purple", "sky", "green", "orange", "purple", "sky", "green"];
 
 const departments = ["Assigned departments", "Sewa operations", "Communication", "Field support", "Documentation"] as const;
-const periods = ["Today", "Week", "Month"] as const;
+const periods = ["Today", "Week", "Month", "Custom"] as const;
 
-const screenOptions = adScreens.map((x) => ({ value: x.code, label: x.title }));
+const screenOptions = adScreens
+  .filter((x) => Number(x.code.slice(3)) <= 30)
+  .map((x) => ({ value: x.code, label: x.title }));
 
 /** Message for an action button (placeholder until the module's API exists). */
 function actionMessage(label: string, id: string | undefined) {
@@ -764,7 +763,15 @@ function ScreenView({ s: original, active }: { s: Screen; active?: string }) {
           <p className="mt-[5px] text-[15px] font-normal leading-none text-[#141a4a] lg:text-[16px]">Admin / FY 2026–27 / Ghaziabad {viewScope ?? "· Assigned scope"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-[10px] lg:ml-auto lg:flex-nowrap">
-          {!viewSnapshot && !s.plain && <NativeSelect label="Department scope" value={dept} options={departments} onChange={setDept} className="w-[198px]" />}
+          {!viewSnapshot && !s.plain && (
+            <NativeSelect
+              label="Department scope"
+              value={s.scopeOptions && !s.scopeOptions.includes(dept) ? s.scopeOptions[0] : dept}
+              options={s.scopeOptions ?? departments}
+              onChange={setDept}
+              className="w-[198px]"
+            />
+          )}
           <NativeSelect
             label="Switch screen"
             value={s.code}
@@ -830,16 +837,15 @@ function ScreenView({ s: original, active }: { s: Screen; active?: string }) {
       </div>
 
       {/* panels */}
-      <div className="flex min-h-0 flex-col gap-3 lg:flex-1 lg:gap-[10px]">
+      <div className="flex flex-col gap-3 lg:flex-1 lg:gap-[10px]">
         {viewRows.map((row, ri) => {
-          const widths = row.w ?? row.panels.map(() => 1);
           const pos = row.order ?? row.panels.map((_, i) => i);
-          const display = row.panels.map((_, i) => i).sort((a, b) => pos[a] - pos[b]);
+          const cols = `repeat(${row.cols ?? row.panels.length}, minmax(0, 1fr))`;
           return (
             <div
               key={ri}
-              style={{ "--g": row.h, "--cols": display.map((i) => `minmax(0,${widths[i]}fr)`).join(" ") } as CSSProperties}
-              className="grid min-h-0 grid-cols-1 gap-3 lg:[flex:var(--g)_1_0px] lg:gap-[10px] lg:[grid-template-columns:var(--cols)] lg:[grid-template-rows:minmax(0,1fr)]"
+              style={{ "--cols": cols } as CSSProperties}
+              className="grid grid-cols-1 items-stretch gap-3 lg:gap-[10px] lg:[grid-template-columns:var(--cols)]"
             >
               {row.panels.map((p, pi) => {
                 const isMain = ri === 0 && pi === 0;

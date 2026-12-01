@@ -144,17 +144,17 @@ export default function US022Assessment() {
 
       <UserTabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="flex min-h-0 flex-1 flex-col gap-[10px] lg:mt-[7px]">
+      <div className="flex flex-1 flex-col gap-[10px] lg:mt-[7px]">
         {/* Top Row */}
         <div
-          className={`grid gap-[10px] lg:min-h-0 lg:flex-[365_1_0] ${
+          className={`grid gap-[10px] lg:flex-[365_1_0] ${
             showQueue && showCert ? "lg:grid-cols-[54fr_46fr]" : "lg:grid-cols-1"
-          } lg:[grid-template-rows:minmax(0,1fr)]`}
+          } `}
         >
           {showQueue && (
             <UserPanel title="Assessment queue">
               <div className="flex h-full flex-col gap-[8px]">
-                <div className="overflow-auto rounded-[6px] border border-[#e1e5ee] bg-white">
+                <div className="overflow-x-auto rounded-[6px] border border-[#e1e5ee] bg-white">
                   <table className="w-full border-collapse text-left text-[13.5px]">
                     <thead className="sticky top-0 z-10 border-b border-[#e1e5ee] bg-[#f4f7fc] text-[13px] font-semibold text-[#1a1d36]">
                       <tr>
@@ -263,7 +263,7 @@ export default function US022Assessment() {
         </div>
 
         {/* Bottom Row */}
-        <div className="grid gap-[10px] lg:min-h-0 lg:flex-[145_1_0] lg:grid-cols-[54fr_46fr] lg:[grid-template-rows:minmax(0,1fr)]">
+        <div className="grid gap-[10px] lg:flex-[145_1_0] lg:grid-cols-[54fr_46fr] ">
           <UserPanel title="Assessment process">
             <div className="flex h-full items-center">
               <div className="w-full">

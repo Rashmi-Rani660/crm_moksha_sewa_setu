@@ -29,9 +29,9 @@ const ink = "text-[#1a1d36]";
 /** Super Admin page: sidebar + top bar + the page content and footer. */
 export function SuperAdminFrame({ active, children }: { active?: string; children: ReactNode }) {
   return (
-    <DashboardCanvas role="super-admin" active={active}>
+    <DashboardCanvas role="super-admin" active={active} scrollable>
       <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pb-[6px] lg:pt-[8px]">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-[7px]">{children}</div>
+        <div className="flex flex-1 flex-col gap-3 lg:gap-[7px]">{children}</div>
         <PageFooter />
       </Box>
     </DashboardCanvas>
@@ -266,8 +266,8 @@ export function Panel({
           {action}
         </header>
       )}
-      {/* Never clip: if content is ever taller/wider than the panel it scrolls inside it. */}
-      <div className={`min-h-0 flex-1 overflow-auto overscroll-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin] ${bodyClassName}`}>{children}</div>
+      {/* Never clip horizontally: if content is wider than the panel it scrolls sideways. Vertical content flows naturally. */}
+      <div className={`min-h-0 flex-1 overflow-x-auto overscroll-x-contain px-[12px] pb-[10px] pt-[8px] [scrollbar-width:thin] ${bodyClassName}`}>{children}</div>
     </section>
   );
 }
