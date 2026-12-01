@@ -147,9 +147,9 @@ export default function SA010RolesPermissions() {
       <KpiRow cols={5}>
         <KpiTile tone="blue" icon={ShieldCheck} value="03" label="Access levels" sub="Fixed architecture" />
         <KpiTile tone="green" icon={Users} value={pad2(s?.total)} label="CRM users" sub="All accounts" />
-        <KpiTile tone="orange" icon={Users} value={pad2(s?.activeByAccessLevel.SUPER_ADMIN)} label="Super Admin" sub="Organisation scope" />
-        <KpiTile tone="purple" icon={Users} value={pad2(s?.activeByAccessLevel.ADMIN)} label="Admin" sub="Delegated scope" />
-        <KpiTile tone="sky" icon={Users} value={pad2(s?.activeByAccessLevel.USER)} label="User" sub="Assigned work" />
+        <KpiTile tone="orange" icon={Users} value={pad2(s?.activeByAccessLevel?.SUPER_ADMIN)} label="Super Admin" sub="Organisation scope" />
+        <KpiTile tone="purple" icon={Users} value={pad2(s?.activeByAccessLevel?.ADMIN)} label="Admin" sub="Delegated scope" />
+        <KpiTile tone="sky" icon={Users} value={pad2(s?.activeByAccessLevel?.USER)} label="User" sub="Assigned work" />
       </KpiRow>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />

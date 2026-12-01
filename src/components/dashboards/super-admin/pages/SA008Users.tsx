@@ -207,9 +207,9 @@ export default function SA008Users() {
         <KpiTile tone="blue" icon={Radio} value={pad2(s?.total)} label="Total accounts" sub="All levels" />
         <KpiTile tone="green" icon={Bell} value={pad2(s?.active)} label="Active" sub="Enabled" />
         <KpiTile tone="orange" icon={CircleCheck} value={pad2(s ? s.total - s.active : undefined)} label="Inactive" sub="Suspended" />
-        <KpiTile tone="purple" icon={Users} value={pad2(s?.activeByAccessLevel.SUPER_ADMIN)} label="Super Admin" sub="Org-wide" />
-        <KpiTile tone="sky" icon={Layers} value={pad2(s?.activeByAccessLevel.ADMIN)} label="Admin" sub="Departments" />
-        <KpiTile tone="green" icon={Radio} value={pad2(s?.activeByAccessLevel.USER)} label="User" sub="Assigned work" />
+        <KpiTile tone="purple" icon={Users} value={pad2(s?.activeByAccessLevel?.SUPER_ADMIN)} label="Super Admin" sub="Org-wide" />
+        <KpiTile tone="sky" icon={Layers} value={pad2(s?.activeByAccessLevel?.ADMIN)} label="Admin" sub="Departments" />
+        <KpiTile tone="green" icon={Radio} value={pad2(s?.activeByAccessLevel?.USER)} label="User" sub="Assigned work" />
       </KpiRow>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />

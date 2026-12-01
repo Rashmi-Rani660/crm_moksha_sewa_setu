@@ -175,10 +175,10 @@ export default function SA004Approvals() {
       <KpiRow cols={6}>
         <KpiTile tone="blue" icon={Radio} value={pad2(s?.pending)} label="Pending review" sub="Open" />
         <KpiTile tone="red" icon={Bell} value={pad2(s?.critical)} label="Critical approvals" sub="Subset of pending" />
-        <KpiTile tone="orange" icon={CircleCheck} value={pad2(s?.thisMonth.approved)} label="Approved" sub="This month" />
-        <KpiTile tone="purple" icon={Users} value={pad2(s?.thisMonth.rejected)} label="Rejected" sub="This month" />
+        <KpiTile tone="orange" icon={CircleCheck} value={pad2(s?.thisMonth?.approved)} label="Approved" sub="This month" />
+        <KpiTile tone="purple" icon={Users} value={pad2(s?.thisMonth?.rejected)} label="Rejected" sub="This month" />
         <KpiTile tone="sky" icon={Layers} value={pad2(s?.awaitingMyDecision)} label="Awaiting me" sub="To decide" />
-        <KpiTile tone="green" icon={Radio} value={s?.thisMonth.averageDecisionHours === null || !s ? "—" : `${s.thisMonth.averageDecisionHours} h`} label="Average time" sub="This month" />
+        <KpiTile tone="green" icon={Radio} value={s?.thisMonth?.averageDecisionHours == null ? "—" : `${s.thisMonth.averageDecisionHours} h`} label="Average time" sub="This month" />
       </KpiRow>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} />
