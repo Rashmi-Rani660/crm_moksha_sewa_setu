@@ -17,6 +17,7 @@ import { useSessions } from "@/lib/crm/useSessions";
 import { authorizedRequest } from "@/lib/api/authorized";
 import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { openReadingWindow, nowMs } from "@/lib/crm/useRecordActions";
+import { useNowMinute } from "@/lib/crm/useResource";
 import { EMPTY, count, records, text, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
@@ -68,7 +69,8 @@ export default function SA065DeviceManagement() {
   const notice = useNotice();
   const live = useSessions("devices",notice.show);
   const DEVICES: DeviceRecord[] = records(live.list.data).map(row => ({ id: text(row.id),employeeId: text(live.person?.crmId ?? live.profile?.crmId),deviceType: text(row.device),lastVerified: shortDateTime(text(row.firstSeenAt,"")),trustStatus: row.revoked ? "Revoked" : "Trusted",status: row.revoked ? "Revoked" : "Active",source: EMPTY,accessLevel: humanize(text(live.person?.accessLevel ?? live.profile?.accessLevel,"")),verification: EMPTY,mfa: EMPTY,lastSeen: shortDateTime(text(row.lastSeenAt,"")),actionScope: "Device only" }));
-  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") ? `/security/login-events?limit=200&from=${new Date(nowMs() - 7 * 86_400_000).toISOString()}` : null);
+  const now = useNowMinute();
+  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") && now ? `/security/login-events?limit=100&from=${new Date(now - 7 * 86_400_000).toISOString()}` : null);
   const eventRows = records(events.data);
   const ofEvent = (name: string) => eventRows.filter((e) => text(e.event, "") === name);
   const challenged = ofEvent("DEVICE_CHALLENGE_SENT");

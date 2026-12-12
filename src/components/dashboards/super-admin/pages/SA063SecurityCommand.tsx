@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
 import { qs, useCrmQuery } from "@/lib/api/useCrmQuery";
 import { at, count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
-import { downloadCsv, nowMs } from "@/lib/crm/useRecordActions";
+import { downloadCsv } from "@/lib/crm/useRecordActions";
+import { useNowMinute } from "@/lib/crm/useResource";
 import { humanize, shortDateTime } from "@/lib/format";
 import {
   Bell,
@@ -44,8 +45,7 @@ const FILTER_CYCLE: EventFilter[] = ["All", "Open", "Contained", "Resolved", "Cl
 const LOCKDOWN_HREF = "/dashboard/super-admin/system-security/emergency-lockdown";
 type Range = 1 | 7 | 30;
 /** Bucket labels and the bucket of a timestamp for a 1 / 7 / 30-day trend (India time) */
-function buckets(range: Range) {
-  const now = nowMs();
+function buckets(range: Range, now: number) {
   const ist = (t: number) => new Date(t + 5.5 * 3_600_000);
   if (range === 1) {
     return {
@@ -97,11 +97,12 @@ export default function SA063SecurityCommand() {
   const [selectedId, setSelectedId] = useState("");
   const [filter, setFilter] = useState<EventFilter>("All");
   const [range, setRange] = useState<Range>(1);
+  const now = useNowMinute();
   const failures = useCrmQuery<CrmRecord[]>(
-    can("security.view") ? `/security/login-events${qs({ event: "LOGIN_FAILED", limit: 500, from: new Date(nowMs() - range * 86_400_000).toISOString() })}` : null,
+    can("security.view") && now ? `/security/login-events${qs({ event: "LOGIN_FAILED", limit: 100, from: new Date(now - range * 86_400_000).toISOString() })}` : null,
   );
   const latestEvent = useCrmQuery<CrmRecord[]>(can("security.view") ? "/security/login-events?limit=1" : null);
-  const challenges = useCrmQuery<CrmRecord[]>(can("security.view") ? `/security/login-events${qs({ event: "DEVICE_CHALLENGE_SENT", limit: 200, from: new Date(nowMs() - 86_400_000).toISOString() })}` : null);
+  const challenges = useCrmQuery<CrmRecord[]>(can("security.view") && now ? `/security/login-events${qs({ event: "DEVICE_CHALLENGE_SENT", limit: 100, from: new Date(now - 86_400_000).toISOString() })}` : null);
   const pendingExports = useCrmQuery<CrmRecord[]>(can("reports.view") ? "/exports?status=PENDING_APPROVAL&limit=100" : null);
   const readiness = useCrmQuery<CrmRecord>(can("backup.view") ? "/backup/dr/readiness" : null);
 
@@ -124,7 +125,7 @@ export default function SA063SecurityCommand() {
       (!q || r.id.toLowerCase().includes(q) || r.detection.toLowerCase().includes(q) || r.severity.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q)),
   );
   const s = summary.data;
-  const b = buckets(range);
+  const b = buckets(range, now);
   const trend = b.labels.map((label, i) => ({ label, value: records(failures.data).filter((e) => b.of(text(e.at, "")) === i).length }));
   const trendMax = Math.max(1, ...trend.map((t) => t.value));
   const trendTotal = trend.reduce((n, t) => n + t.value, 0);

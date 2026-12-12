@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AdScreen from "@/components/dashboards/admin/AdScreen";
 import { adScreens, screenAt } from "@/components/dashboards/admin/registry";
+import { OPS_SECTIONS } from "@/ops/opsRoutes";
 
 type Props = { params: Promise<{ section: string }> };
 
 /** First screen of each sidebar section (AD-002 … AD-050), plus My Profile / Notifications. */
 export function generateStaticParams() {
-  const sections = adScreens.filter((s) => s.code !== "AD-001" && !s.sub).map((s) => s.sectionSlug);
+  // Requests & Cases, Tasks & Workflow, Staff & Volunteers have their own pages (the operations screens, src/ops).
+  const sections = adScreens.filter((s) => s.code !== "AD-001" && !s.sub && !OPS_SECTIONS.has(s.sectionSlug)).map((s) => s.sectionSlug);
   return [...sections, "my-profile", "notifications"].map((section) => ({ section }));
 }
 

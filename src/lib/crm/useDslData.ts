@@ -20,8 +20,8 @@ export function useDslData(code: string, tab: string, query: string, selected: n
   const day = useIstDay();
   const from = day ? `${day.slice(0,8)}01T00:00:00+05:30` : "";
   const range = { from, to: from ? new Date(Date.parse(from) + 31 * 86400000).toISOString() : "" };
-  const params = config?.module === "planner" ? { ...range, includeTeam: true } : config?.search ? { search: search || undefined } : {};
-  const live = useResource(config?.module === "planner" && !day ? null : config?.base ?? null, config?.module ?? "", show, params, { ...config, detail: false, ...(config ? {} : { summary: null }) });
+  const params = config?.module === "planner" ? { ...range, includeTeam: true } : config?.base === "/performance" ? range : config?.search ? { search: search || undefined } : {};
+  const live = useResource((config?.module === "planner" || config?.base === "/performance") && !day ? null : config?.base ?? null, config?.module ?? "", show, params, { ...config, detail: false, ...(config ? {} : { summary: null }) });
   const enabled = !!config && (live.can(`${config.module}.view`) || config.base === "/notifications");
   const extra0 = useCrmQuery<unknown>(enabled ? config?.extras?.[0] ?? null : null);
   const extra1 = useCrmQuery<unknown>(enabled ? config?.extras?.[1] ?? null : null);
@@ -34,10 +34,10 @@ export function useDslData(code: string, tab: string, query: string, selected: n
   const selectedRecord = pickedId || matchingRouteId ? live.rows.find(row => row.id === (pickedId ?? matchingRouteId)) : live.rows[selected] ?? live.rows[0];
   const selectedId = pickedId ?? matchingRouteId ?? text(selectedRecord?.id, "");
   // Detail selection is driven by the actual row id; no client-generated ids or versions.
-  const selectedDetail = useCrmQuery<CrmRecord>(enabled && config?.detail !== false && selectedId ? `${config?.base}/${selectedId}` : null);
+  const selectedDetail = useCrmQuery<CrmRecord>(enabled && config?.detail !== false && selectedId ? `${config?.base.split("?")[0]}/${selectedId}` : null);
   const detail = selectedDetail.data ?? (config?.detail === false ? selectedRecord : null);
   const documentBase = config?.module === "requests" || config?.module === "cases" || config?.module === "volunteers" || (config?.module === "fleet" && !config.base.endsWith("/trips")) || config?.module === "service_network";
-  const documents = useCrmQuery<CrmRecord[]>(enabled && selectedId && documentBase ? `${config?.base}/${selectedId}/documents` : null);
+  const documents = useCrmQuery<CrmRecord[]>(enabled && selectedId && documentBase ? `${config?.base.split("?")[0]}/${selectedId}/documents` : null);
   const sessions = useCrmQuery<CrmRecord[]>(enabled && selectedId && config?.module === "users" ? `/users/${selectedId}/sessions` : null);
   const devices = useCrmQuery<CrmRecord[]>(enabled && selectedId && config?.module === "users" ? `/users/${selectedId}/devices` : null);
   const availabilityCount = useCrmQuery<CrmRecord[]>(enabled && config?.module === "volunteers" ? "/volunteers?availability=UNAVAILABLE&limit=1" : null);

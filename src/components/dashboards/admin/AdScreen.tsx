@@ -57,13 +57,13 @@ export function AdminFrame({ active, children }: { active?: string; children: Re
 
 function AdminFooter() {
   return (
-    <footer className="relative z-10 mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-[10px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
-      <p className="whitespace-nowrap">
+    <footer className="relative z-10 mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] lg:flex-row lg:justify-between lg:mt-[10px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
+      <p className="text-center lg:whitespace-nowrap">
         © {siteConfig.copyrightYear} {siteConfig.trust}
         <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />
         <b className="font-bold text-[#0b0c36]">{siteConfig.name} CRM v1.0</b>
       </p>
-      <p className="flex items-center whitespace-nowrap">
+      <p className="flex flex-wrap items-center justify-center gap-y-1 text-center lg:flex-nowrap lg:whitespace-nowrap">
         Designed, Developed &amp; Maintained by
         <EncodencyBadge className="ml-[12px] h-[28px] min-w-[132px] px-2.5" nameClassName="text-[16px]" legalClassName="text-[11px]" sloganClassName="text-[9.5px]" />
       </p>
@@ -410,8 +410,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     case "meters":
       return (
         <ul className="flex flex-col gap-[4px] py-[3px]">
-          {b.items.map(([label, v, right]) => (
-            <li key={label} className={`grid grid-cols-[minmax(0,145px)_minmax(0,1fr)_52px] items-center gap-[10px] text-[14.5px] font-medium ${ink}`}>
+          {b.items.map(([label, v, right], ii) => (
+            <li key={`${label}-${ii}`} className={`grid grid-cols-[minmax(0,145px)_minmax(0,1fr)_52px] items-center gap-[10px] text-[14.5px] font-medium ${ink}`}>
               <span className="truncate">{label}</span>
               <span className="block h-[7px] overflow-hidden rounded-full bg-[#e1e7f0]" role="img" aria-label={`${label}: ${right}`}>
                 <span style={{ width: `${Math.min(100, v)}%` }} className="block h-full rounded-full bg-[#6aa3df]" />
@@ -483,8 +483,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     case "chips":
       return (
         <div style={{ "--n": b.items.length } as CSSProperties} className="grid grid-cols-2 gap-[5px] py-[3px] sm:[grid-template-columns:repeat(var(--n),minmax(0,1fr))]">
-          {b.items.map((c) => (
-            <button key={c} type="button" onClick={() => ctx.act(c)} className={`h-[29px] truncate rounded-[5px] border border-[#cfd6e3] bg-[#eef2f7] px-[6px] pt-px text-[14px] font-medium ${ink} hover:bg-[#e3e9f3]`}>
+          {b.items.map((c, ii) => (
+            <button key={`${c}-${ii}`} type="button" onClick={() => ctx.act(c)} className={`h-[29px] truncate rounded-[5px] border border-[#cfd6e3] bg-[#eef2f7] px-[6px] pt-px text-[14px] font-medium ${ink} hover:bg-[#e3e9f3]`}>
               {c}
             </button>
           ))}
@@ -497,8 +497,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
             <div key={c.title} className="rounded-[5px] bg-[#eef2f7] p-[5px]">
               <p className={`px-[2px] pb-[3px] text-[14.5px] font-semibold ${ink}`}>{c.title}</p>
               <div className="flex flex-col gap-[4px]">
-                {c.cards.map(([id, text]) => (
-                  <button key={id} type="button" onClick={() => ctx.act(`Open ${id}`)} className={`rounded-[4px] border border-[#d6deea] bg-white px-[6px] py-[4px] text-left text-[13.5px] leading-[1.25] ${ink} hover:border-[#7d9be0]`}>
+                {c.cards.map(([id, text], ii) => (
+                  <button key={`${id}-${ii}`} type="button" onClick={() => ctx.act(`Open ${id}`)} className={`rounded-[4px] border border-[#d6deea] bg-white px-[6px] py-[4px] text-left text-[13.5px] leading-[1.25] ${ink} hover:border-[#7d9be0]`}>
                     {id}
                     <br />
                     {text}
@@ -540,8 +540,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
       return (
         <div className={`my-[3px] rounded-[6px] border border-[#d6deea] bg-white px-[10px] py-[7px] text-[14.5px] leading-[1.35] ${ink}`}>
           <p className="font-semibold">{b.title}</p>
-          {b.lines.map((l) => (
-            <p key={l}>{l}</p>
+          {b.lines.map((l, ii) => (
+            <p key={`${l}-${ii}`}>{l}</p>
           ))}
           {b.badge && (
             <p className="mt-[3px]">
@@ -557,8 +557,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
       return (
         <div className="flex h-[120px] min-h-[120px] flex-col">
           <div className="flex min-h-0 flex-1 items-end gap-[6px] px-[2px]">
-            {b.items.map(([label, v]) => (
-              <div key={label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+            {b.items.map(([label, v], ii) => (
+              <div key={`${label}-${ii}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                 <span className="text-[13.5px] font-semibold leading-none text-[#0b0c36]">{Number.isFinite(v) ? v : "—"}</span>
                 <span style={{ height: `${Number.isFinite(v) && v > 0 ? Math.max(10, (v / max) * 72) : 0}%` }} className="mt-[3px] w-full rounded-t-[3px] bg-[linear-gradient(180deg,#78a9ee,#5a8fe0)]" />
                 <span className="mt-[2px] whitespace-nowrap text-[13px] font-semibold leading-none text-[#3b4256]">{label}</span>
@@ -572,8 +572,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
     case "hbars":
       return (
         <ul className="flex flex-col gap-[4px] py-[2px]">
-          {b.items.map(([label, v, right]) => (
-            <li key={label} className={`text-[14.8px] ${ink}`}>
+          {b.items.map(([label, v, right], ii) => (
+            <li key={`${label}-${ii}`} className={`text-[14.8px] ${ink}`}>
               <div className="flex justify-between gap-[8px]">
                 <span className="truncate font-medium">{label}</span>
                 <span className="shrink-0 font-bold text-[#0b0c36]">{right ?? `${v}%`}</span>
@@ -597,8 +597,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
             <text x="35" y="48" textAnchor="middle" className="fill-[#1a1d36] text-[12px] font-semibold">{b.unit}</text>
           </svg>
           <div className={`text-[14.8px] font-medium leading-snug ${ink}`}>
-            {b.lines.map((l) => (
-              <p key={l}>{l}</p>
+            {b.lines.map((l, ii) => (
+              <p key={`${l}-${ii}`}>{l}</p>
             ))}
           </div>
         </div>
@@ -621,8 +621,8 @@ function BlockView({ b, ctx }: { b: Block; ctx: Ctx }) {
       return (
         <div className="relative my-[3px] h-[54px] overflow-hidden rounded-[4px] border border-[#d6dfd0] bg-[repeating-linear-gradient(135deg,#eef3e7_0px,#eef3e7_14px,#f9f3dc_14px,#f9f3dc_18px)]">
           <div className="absolute left-[8px] top-[8px] flex flex-wrap gap-[5px]">
-            {b.chips.map((c) => (
-              <span key={c} className={`rounded-[3px] border border-[#d6dbe6] bg-white px-[5px] py-[2px] text-[12px] ${ink}`}>{c}</span>
+            {b.chips.map((c, ii) => (
+              <span key={`${c}-${ii}`} className={`rounded-[3px] border border-[#d6dbe6] bg-white px-[5px] py-[2px] text-[12px] ${ink}`}>{c}</span>
             ))}
           </div>
         </div>

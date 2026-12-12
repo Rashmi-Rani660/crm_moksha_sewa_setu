@@ -15,7 +15,7 @@ export function useAiScreen(spec: ScreenSpec, show: (msg: string) => void) {
   const canView = can("ai_automation.view");
 
   const status = useCrmQuery<CrmRecord>(canView ? "/ai/status" : null);
-  const rules = useCrmQuery<CrmRecord[]>(canView && ["SA-046", "SA-047", "SA-048", "SA-049"].includes(spec.code) ? "/ai/rules?limit=100" : null);
+  const rules = useCrmQuery<CrmRecord[]>(canView && ["SA-046", "SA-047", "SA-048", "SA-049"].includes(spec.code) ? "/ai/rules" : null);
   const runs = useCrmQuery<CrmRecord[]>(canView && ["SA-046", "SA-047"].includes(spec.code) ? "/ai/runs?limit=100" : null);
   const tests = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-050" ? "/ai/tests?limit=100" : null);
 

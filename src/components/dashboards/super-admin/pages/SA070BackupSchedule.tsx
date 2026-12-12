@@ -7,6 +7,7 @@ import { authorizedRequest } from "@/lib/api/authorized";
 import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { choose, EMPTY, istTimestamp, number, records, text, type CrmRecord } from "@/lib/crm/data";
 import { downloadCsv, openReadingWindow, useRecordActions, nowMs } from "@/lib/crm/useRecordActions";
+import { useNowMinute } from "@/lib/crm/useResource";
 import { humanize, shortDateTime } from "@/lib/format";
 import { Bell, CircleCheck, Network, Radio, UsersRound } from "lucide-react";
 import {
@@ -58,8 +59,10 @@ export default function SA070BackupSchedule() {
   const [activeTab, setActiveTab] = useState<TabId>("overview");
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
-  const today = new Date();
-  const [selectedDay, setSelectedDay] = useState(today.getDate());
+  const nowAt = useNowMinute();
+  const today = new Date(nowAt);
+  const [pickedDay, setSelectedDay] = useState<number | null>(null);
+  const selectedDay = pickedDay ?? today.getDate();
 
   const p = policy.data;
   const runRows = records(runs.data);

@@ -29,13 +29,13 @@ export function UserFrame({ active, children }: { active?: string; children: Rea
     <DashboardCanvas role="user" active={active} scrollable>
       <Box at={[SB, 60, 1600 - SB, 841]} as="div" fit="fluid" className="flex flex-col lg:px-[18px] lg:pt-[8px]">
         <div className="flex min-h-0 flex-1 flex-col gap-3 lg:gap-0 lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">{children}</div>
-        <footer className="mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 lg:bg-white items-center gap-2 border-t border-[#e3e7ef] pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
-          <p className="whitespace-nowrap">
+        <footer className="mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 lg:bg-white items-center gap-2 border-t border-[#e3e7ef] pt-3 text-[15px] font-semibold text-[#1d1f33] lg:flex-row lg:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
+          <p className="text-center lg:whitespace-nowrap">
             © {siteConfig.copyrightYear} {siteConfig.trust}
             <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />
             <b className="font-bold text-[#0b0c36]">{siteConfig.name} CRM v1.0</b>
           </p>
-          <p className="flex items-center whitespace-nowrap">
+          <p className="flex flex-wrap items-center justify-center gap-y-1 text-center lg:flex-nowrap lg:whitespace-nowrap">
             Designed, Developed &amp; Maintained by
             <EncodencyBadge className="ml-[12px] h-[28px] min-w-[132px] px-2.5" nameClassName="text-[16px]" legalClassName="text-[7px]" sloganClassName="text-[5.5px]" />
           </p>
@@ -158,8 +158,8 @@ export function UserPill({ tone, children }: { tone?: UserPillTone; children: st
 export function UserKVList({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
   return (
     <dl>
-      {rows.map(([k, v]) => (
-        <div key={k} className={`flex min-h-[26px] items-center gap-[12px] border-b border-[#eef0f5] py-[3px] text-[15px] ${userInk} last:border-b-0`}>
+      {rows.map(([k, v], i) => (
+        <div key={`${k}-${i}`} className={`flex min-h-[26px] items-center gap-[12px] border-b border-[#eef0f5] py-[3px] text-[15px] ${userInk} last:border-b-0`}>
           <dt className="min-w-0 flex-1 truncate pt-px font-medium">{k}</dt>
           <dd className="shrink-0 whitespace-nowrap pt-px font-bold text-[#0b0c36]">{v}</dd>
         </div>

@@ -49,6 +49,8 @@ const initial = {
 export default function SA018CreateTask() {
   const notice = useNotice();
   const live = useOperations("tasks", notice.show);
+  const [tab, setTab] = useState<string>(tabs[0]);
+  const [f, setF] = useState(initial);
   const cases = useCrmQuery<CrmRecord[]>(live.can("cases.view") ? "/cases?limit=100&active=true" : null);
   const departments = useCrmQuery<CrmRecord[]>(live.can("departments.view") ? "/departments?limit=100&status=ACTIVE" : null);
   const conflicts = useCrmQuery<CrmRecord[]>(live.can("tasks.assign") ? "/tasks/conflicts?maxOpen=5&overlapMinutes=60" : null);
@@ -89,8 +91,6 @@ export default function SA018CreateTask() {
   const personConflict = selectedPerson
     ? records(conflicts.data).find(c => text(c.userId ?? c.assigneeId) === text(selectedPerson.id))
     : undefined;
-  const [tab, setTab] = useState<string>(tabs[0]);
-  const [f, setF] = useState(initial);
   const [files, setFiles] = useState<File[]>([]);
   const fileInput = useRef<HTMLInputElement>(null);
   const set = <K extends keyof typeof initial>(k: K) => (v: (typeof initial)[K]) => setF((s) => ({ ...s, [k]: v }));

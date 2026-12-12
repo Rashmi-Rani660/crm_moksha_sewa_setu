@@ -192,8 +192,8 @@ export default function US019VehicleMaterialRequests() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(row => (
-                <tr key={text(row.id)} className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
+                {rows.map((row, i) => (
+                <tr key={`${text(row.id)}-${i}`} className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
                   <td className="px-[8px]">{text(row.tripNo ?? row.requestNo)}</td>
                   <td className="px-[8px]">{text(row.purpose)}</td>
                   <td className="px-[8px]"><UserPill tone="amber">{humanize(text(row.status,""))}</UserPill></td>

@@ -79,7 +79,7 @@ export default function SA060Recognition() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-[10px] lg:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Panel title="Recognition register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>

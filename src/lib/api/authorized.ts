@@ -16,7 +16,7 @@ const SESSION_OVER = new Set(["CRM_SESSION_REVOKED", "CRM_AUTH_ACCOUNT_INACTIVE"
 
 let refreshing: Promise<string> | null = null;
 
-async function refreshAccessToken(): Promise<string> {
+export async function refreshAccessToken(): Promise<string> {
   const tokens = readTokens();
   if (!tokens) throw new ApiError(401, "CRM_UNAUTHENTICATED", "Please sign in to continue");
   refreshing ??= authApi
@@ -31,7 +31,8 @@ async function refreshAccessToken(): Promise<string> {
   return refreshing;
 }
 
-async function accessToken(): Promise<string> {
+/** A valid access token (refreshed shortly before it expires). Also used by the app-operations client (src/ops). */
+export async function accessToken(): Promise<string> {
   const tokens = readTokens();
   if (!tokens) throw new ApiError(401, "CRM_UNAUTHENTICATED", "Please sign in to continue");
   const expiresIn = new Date(tokens.accessTokenExpiresAt).getTime() - Date.now();

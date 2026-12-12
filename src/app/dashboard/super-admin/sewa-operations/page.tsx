@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import SA013LeadsRequests from "@/components/dashboards/super-admin/pages/SA013LeadsRequests";
+import { Suspense } from "react";
+import OpsFrame from "@/ops/OpsFrame";
+import Screen from "@/ops/pages/RequestsPage";
 
-export const metadata: Metadata = {
-  title: "Central Leads & Requests Management | Super Admin",
-};
+export const metadata: Metadata = { title: "Sewa Requests | Super Admin" };
 
 export default function Page() {
-  return <SA013LeadsRequests />;
+  return (
+    <OpsFrame role="super-admin" screen="requests">
+      <Suspense fallback={null}>
+        <Screen />
+      </Suspense>
+    </OpsFrame>
+  );
 }

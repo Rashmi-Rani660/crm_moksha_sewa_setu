@@ -44,3 +44,193 @@ body {
 .font-hind {
   font-family: var(--font-hind-sans, Arial, Helvetica, sans-serif);
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * App operations screens (src/ops — requests, cases, field tasks, staff, volunteers): they come from
+ * the CMS admin and use its colour tokens. Defined only inside .ops-scope, in the CRM's navy palette.
+ * ------------------------------------------------------------------------------------------- */
+@theme inline {
+  --color-surface-bg: var(--surface-bg);
+  --color-surface-card: var(--surface-card);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-border: var(--surface-border);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-status-pending-bg: var(--status-pending-bg);
+  --color-status-pending-text: var(--status-pending-text);
+  --color-status-confirmed-bg: var(--status-confirmed-bg);
+  --color-status-confirmed-text: var(--status-confirmed-text);
+  --color-status-progress-bg: var(--status-progress-bg);
+  --color-status-progress-text: var(--status-progress-text);
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-text: var(--status-success-text);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-neutral-bg: var(--status-neutral-bg);
+  --color-status-neutral-text: var(--status-neutral-text);
+}
+
+.ops-scope {
+  --surface-bg: #f3f6fb;
+  --surface-card: #ffffff;
+  --surface-sunken: #eef2f8;
+  --surface-border: #dce3ee;
+  --text-primary: #0b0c36;
+  --text-secondary: #4b5470;
+  --text-muted: #5f6880;
+  --accent: #0b2a77;
+  --accent-hover: #081f5c;
+  --accent-soft: #e4ecfb;
+  --status-pending-bg: #fef3c7;
+  --status-pending-text: #92400e;
+  --status-confirmed-bg: #dbeafe;
+  --status-confirmed-text: #1e40af;
+  --status-progress-bg: #ede9fe;
+  --status-progress-text: #5b21b6;
+  --status-success-bg: #dcfce7;
+  --status-success-text: #166534;
+  --status-danger-bg: #fee2e2;
+  --status-danger-text: #991b1b;
+  --status-neutral-bg: #f1f0ed;
+  --status-neutral-text: #57534e;
+  color: var(--text-primary);
+}
+
+/* ---------------------------------------------------------------------------------------------
+ * Operations screens (src/ops) are the CMS admin's pages. The CRM canvas zooms everything to the
+ * window (--z: below 1 on laptops, above 1 on big monitors). These screens are drawn for real
+ * pixels, so on laptops .ops-content undoes the shrink (never smaller than the admin panel), and
+ * on big monitors it grows with the rest of the CRM. Then it gets the admin panel's own
+ * readable-size rules (admin app/(dashboard)/AdminContentScale.module.css).
+ * ------------------------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .ops-content {
+    zoom: calc(max(1, var(--z, 1)) / var(--z, 1));
+  }
+}
+.ops-content {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ops-content h1,
+.ops-content .text-lg {
+  font-size: 19px !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.018em;
+}
+
+.ops-content .text-\[6\.5px\],
+.ops-content .text-\[6\.8px\],
+.ops-content .text-\[7px\],
+.ops-content .text-\[7\.2px\],
+.ops-content .text-\[7\.5px\],
+.ops-content .text-\[7\.7px\],
+.ops-content .text-\[7\.8px\],
+.ops-content .text-\[8px\] {
+  font-size: 11px !important;
+}
+
+.ops-content .text-\[8\.5px\],
+.ops-content .text-\[8\.6px\],
+.ops-content .text-\[8\.8px\],
+.ops-content .text-\[9px\],
+.ops-content .text-\[9\.5px\],
+.ops-content .text-\[10px\],
+.ops-content .text-\[10\.5px\],
+.ops-content .text-\[11px\],
+.ops-content .text-xs {
+  font-size: 12px !important;
+}
+
+.ops-content .text-\[11\.5px\],
+.ops-content .text-\[12px\],
+.ops-content .text-sm {
+  font-size: 15px !important;
+}
+
+.ops-content .text-\[13px\],
+.ops-content .text-\[14px\] {
+  font-size: 16px !important;
+}
+
+.ops-content .text-\[16px\],
+.ops-content .text-\[17px\] {
+  font-size: 18px !important;
+}
+
+.ops-content .text-xl,
+.ops-content .text-\[18px\],
+.ops-content .text-\[19px\] {
+  font-size: 19px !important;
+  line-height: 1.2 !important;
+}
+
+.ops-content .space-y-8 > :not([hidden]) ~ :not([hidden]),
+.ops-content .space-y-7 > :not([hidden]) ~ :not([hidden]),
+.ops-content .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 20px !important;
+}
+
+.ops-content .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 18px !important;
+}
+
+.ops-content .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  margin-top: 14px !important;
+}
+
+.ops-content .gap-8,
+.ops-content .gap-7,
+.ops-content .gap-6 {
+  gap: 14px !important;
+}
+
+.ops-content .gap-5,
+.ops-content .gap-4 {
+  gap: 12px !important;
+}
+
+.ops-content .gap-3 {
+  gap: 10px !important;
+}
+
+.ops-content .p-8,
+.ops-content .p-7,
+.ops-content .p-6 {
+  padding: 18px !important;
+}
+
+.ops-content .px-8,
+.ops-content .px-7,
+.ops-content .px-6 {
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
+
+.ops-content .py-8,
+.ops-content .py-7,
+.ops-content .py-6 {
+  padding-top: 14px !important;
+  padding-bottom: 14px !important;
+}
+
+.ops-content .mt-8,
+.ops-content .mt-7,
+.ops-content .mt-6 {
+  margin-top: 18px !important;
+}
+
+.ops-content .mb-8,
+.ops-content .mb-7,
+.ops-content .mb-6 {
+  margin-bottom: 18px !important;
+}
+
+.ops-content table {
+  font-size: 12px;
+}

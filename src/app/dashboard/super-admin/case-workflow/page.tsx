@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import SA015CaseManagement from "@/components/dashboards/super-admin/pages/SA015CaseManagement";
+import { Suspense } from "react";
+import OpsFrame from "@/ops/OpsFrame";
+import Screen from "@/ops/pages/CasesPage";
 
-export const metadata: Metadata = {
-  title: "Case Management | Super Admin",
-};
+export const metadata: Metadata = { title: "Cases | Super Admin" };
 
 export default function Page() {
-  return <SA015CaseManagement />;
+  return (
+    <OpsFrame role="super-admin" screen="cases">
+      <Suspense fallback={null}>
+        <Screen />
+      </Suspense>
+    </OpsFrame>
+  );
 }

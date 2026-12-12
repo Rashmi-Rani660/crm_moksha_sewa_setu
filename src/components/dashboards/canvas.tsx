@@ -110,7 +110,8 @@ export function DashboardCanvas({
               className={
                 drawer
                   ? "fixed inset-y-0 left-0 z-50 overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.35)] lg:static lg:shadow-none"
-                  : `hidden shrink-0 ${collapsed ? "" : "lg:block"} ${scrollable ? "lg:h-full lg:overflow-y-auto lg:overflow-x-hidden [scrollbar-width:none]" : ""}`
+                  : // the sidebar scrolls on its own when an open dropdown makes the menu taller than the window
+                    `hidden shrink-0 ${collapsed ? "" : "lg:block"} lg:h-full lg:overflow-y-auto lg:overflow-x-hidden [scrollbar-width:none]`
               }
             >
               <Sidebar spec={shell.sidebar} role={role} active={active} onNavigate={() => setDrawer(false)} />
@@ -216,7 +217,8 @@ export function Box({
     "--fill": `calc(((var(--vw, 390) - 24 - (var(--cols) - 1) * 12) / var(--cols) * var(--span) + (var(--span) - 1) * 12) / ${w})`,
   } as CSSProperties;
   const desktopPos = scrollable && fit === "fluid"
-    ? "relative lg:static lg:h-auto lg:min-h-[var(--h)] lg:w-[var(--w)]"
+    ? // below lg the block is one grid cell wide: never wider than the screen, whatever its content
+      "relative w-full min-w-0 lg:static lg:h-auto lg:min-h-[var(--h)] lg:w-[var(--w)]"
     : `relative lg:absolute lg:left-[var(--x)] lg:top-[var(--y)] ${zoomClass[fit]}`;
   return (
     <div

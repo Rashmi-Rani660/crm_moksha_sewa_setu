@@ -60,6 +60,15 @@ export function qs(params: Record<string, string | number | boolean | undefined 
   return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)])).toString()}` : "";
 }
 
+/**
+ * `from=…&to=…` for the last `days` days, for endpoints that require a period. The end is rounded
+ * down to the minute so the URL stays the same across renders (no refetch loop).
+ */
+export function rangeQuery(days = 30): string {
+  const to = Math.floor(Date.now() / 60_000) * 60_000;
+  return new URLSearchParams({ from: new Date(to - days * 86_400_000).toISOString(), to: new Date(to).toISOString() }).toString();
+}
+
 /** Debounced copy of a value (search boxes). */
 export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);

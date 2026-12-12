@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import SaScreen2 from "@/components/dashboards/super-admin/pages/sa02x/SaScreen2";
+import { Suspense } from "react";
+import OpsFrame from "@/ops/OpsFrame";
+import Screen from "@/ops/pages/VolunteersPage";
 
-export const metadata: Metadata = {
-  title: "Volunteer Management | Super Admin",
-};
+export const metadata: Metadata = { title: "Volunteers | Super Admin" };
 
 export default function Page() {
-  return <SaScreen2 id="SA-022" />;
+  return (
+    <OpsFrame role="super-admin" screen="volunteers">
+      <Suspense fallback={null}>
+        <Screen />
+      </Suspense>
+    </OpsFrame>
+  );
 }

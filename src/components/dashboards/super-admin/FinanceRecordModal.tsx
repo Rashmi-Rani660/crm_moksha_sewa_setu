@@ -99,7 +99,7 @@ export default function FinanceRecordModal({
 }) {
   const path = kind === "EXPENSE" ? `/finance/expenses/${id}` : kind === "BUDGET" ? `/finance/budgets/${id}` : `/finance/donations/${id}`;
   const rec = useCrmQuery<CrmRecord>(path);
-  const funds = useCrmQuery<CrmRecord[]>("/finance/funds?limit=100");
+  const funds = useCrmQuery<CrmRecord[]>("/finance/funds");
   const mutation = useCrmMutation(show);
   const [form, setForm] = useState<Form>(null);
   const [v, setV] = useState<Record<string, string>>({});

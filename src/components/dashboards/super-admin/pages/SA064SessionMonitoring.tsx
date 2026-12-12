@@ -16,6 +16,7 @@ import {
 import { useSessions } from "@/lib/crm/useSessions";
 import { useCrmQuery } from "@/lib/api/useCrmQuery";
 import { openReadingWindow, nowMs } from "@/lib/crm/useRecordActions";
+import { useNowMinute } from "@/lib/crm/useResource";
 import { EMPTY, count, records, text, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import { ScreenSwitch, securityScreens } from "@/components/dashboards/super-admin/screen-switch";
@@ -62,7 +63,8 @@ export default function SA064SessionMonitoring() {
   const notice = useNotice();
   const live = useSessions("sessions",notice.show);
   const SESSIONS: SessionRecord[] = records(live.list.data).map(row => ({ id: text(row.id),user: live.userName,device: [text(row.device),text(row.browser)].join(" / "),location: EMPTY,lastActivity: shortDateTime(text(row.lastUsedAt,"")),status: "Active",risk: EMPTY,mfa: EMPTY,ip: text(row.ip),created: shortDateTime(text(row.createdAt,"")),expiry: shortDateTime(text(row.expiresAt,"")),revokeScope: "Selected session only",riskReview: EMPTY }));
-  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") ? `/security/login-events?limit=200&from=${new Date(nowMs() - 86_400_000).toISOString()}` : null);
+  const now = useNowMinute();
+  const events = useCrmQuery<CrmRecord[]>(live.can("security.view") && now ? `/security/login-events?limit=100&from=${new Date(now - 86_400_000).toISOString()}` : null);
   const eventRows = records(events.data);
   const trend = TREND_BUCKETS.map((label, i) => ({ label, value: eventRows.filter((e) => text(e.event, "") === "LOGIN_SUCCESS" && Math.floor(istHour(text(e.at, "")) / 4) === i).length }));
   const trendMax = Math.max(1, ...trend.map((t) => t.value));

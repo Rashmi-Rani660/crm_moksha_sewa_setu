@@ -96,7 +96,7 @@ export default function SA052CommunicationTemplates() {
   const notice = useNotice();
   const { can } = useCrmAccess();
   const mutation = useCrmMutation(notice.show);
-  const templatesQuery = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/templates?limit=100" : null);
+  const templatesQuery = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/templates" : null);
   const [tab, setTab] = useState<Tab>("Templates");
   const [q, setQ] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("All");
@@ -151,7 +151,7 @@ export default function SA052CommunicationTemplates() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-[10px] lg:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Panel title="Communication template register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>

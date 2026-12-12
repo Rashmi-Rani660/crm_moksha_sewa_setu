@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
 import { useCrmMutation } from "@/lib/api/useCrmMutation";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { rangeQuery, useCrmQuery } from "@/lib/api/useCrmQuery";
 import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
 import { humanize, shortDateTime } from "@/lib/format";
 import {
@@ -33,8 +33,8 @@ export default function US016CallingFollowups() {
   const { show, node } = useUserNotice();
   const { can } = useCrmAccess();
   const mutation = useCrmMutation(show);
-  const calls = useCrmQuery<CrmRecord[]>(can("communication.view") ? "/comms/insights/calls?limit=100" : null);
-  const stats = useCrmQuery<CrmRecord>(can("communication.view") ? "/comms/insights/calls/stats" : null);
+  const calls = useCrmQuery<CrmRecord[]>(can("communication.view") ? `/comms/insights/calls?limit=100&${rangeQuery()}` : null);
+  const stats = useCrmQuery<CrmRecord>(can("communication.view") ? `/comms/insights/calls/stats?${rangeQuery()}` : null);
   const [selectedId, setSelectedId] = useState("");
   const [q, setQ] = useState("");
   const [typeFilter, setTypeFilter] = useState("All calls");

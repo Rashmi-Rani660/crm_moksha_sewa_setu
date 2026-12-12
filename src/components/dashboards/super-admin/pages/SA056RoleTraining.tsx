@@ -62,7 +62,7 @@ export default function SA056RoleTraining() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-[10px] lg:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Panel title="Required learning plan" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div className="overflow-x-auto rounded-[8px] border border-[#e3e7ef]">
