@@ -301,8 +301,8 @@ export function US009CaseDetails() {
           </Card>
           <Card title="Timeline & pending actions" bodyClassName="flex flex-col gap-[6px]">
             <ul className="flex flex-col gap-[6px]">
-              {timeline.map((t) => (
-                <li key={t} className="rounded-[5px] border-l-[3px] border-[#3a7bd5] bg-[#f1f4fa] px-[8px] py-[5px] text-[13px] font-normal text-[#1a1d36]">{t}</li>
+              {timeline.map((t, i) => (
+                <li key={`${t}-${i}`} className="rounded-[5px] border-l-[3px] border-[#3a7bd5] bg-[#f1f4fa] px-[8px] py-[5px] text-[13px] font-normal text-[#1a1d36]">{t}</li>
               ))}
             </ul>
             <Lines rows={[["Vehicle", "Not released"], ["Field coordination", "Awaiting approval"], ["SLA", "Server timer required"]]} />

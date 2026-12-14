@@ -80,7 +80,7 @@ export default function SA053AiSmartSearch() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-[10px] lg:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Panel title="Search results · authorised scope" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>

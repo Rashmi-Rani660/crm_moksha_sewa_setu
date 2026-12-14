@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
 import { useCrmMutation } from "@/lib/api/useCrmMutation";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { rangeQuery, useCrmQuery } from "@/lib/api/useCrmQuery";
 import { at, count, EMPTY, money, reason, records, text, type CrmRecord } from "./data";
 import { humanize, shortDateTime } from "@/lib/format";
 import type { ScreenSpec } from "@/components/dashboards/super-admin/RegisterScreen";
@@ -16,9 +16,9 @@ export function useCommsScreen(spec: ScreenSpec, show: (msg: string) => void) {
   const isCalling = ["SA-031", "SA-032", "SA-033"].includes(spec.code);
 
   const summary = useCrmQuery<CrmRecord>(canView ? "/comms/summary" : null);
-  const callStats = useCrmQuery<CrmRecord>(canView && isCalling ? "/comms/insights/calls/stats" : null);
-  const calls = useCrmQuery<CrmRecord[]>(canView && isCalling ? "/comms/insights/calls?limit=100" : null);
-  const chatbotStats = useCrmQuery<CrmRecord>(canView && spec.code === "SA-034" ? "/comms/insights/chatbot/stats" : null);
+  const callStats = useCrmQuery<CrmRecord>(canView && isCalling ? `/comms/insights/calls/stats?${rangeQuery()}` : null);
+  const calls = useCrmQuery<CrmRecord[]>(canView && isCalling ? `/comms/insights/calls?limit=100&${rangeQuery()}` : null);
+  const chatbotStats = useCrmQuery<CrmRecord>(canView && spec.code === "SA-034" ? `/comms/insights/chatbot/stats?${rangeQuery()}` : null);
   const convs = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-034" ? "/comms/conversations?limit=100" : null);
   const campaigns = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-035" ? "/comms/campaigns?limit=100" : null);
   const leads = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-036" ? "/comms/leads?limit=100" : null);

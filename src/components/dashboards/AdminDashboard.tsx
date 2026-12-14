@@ -267,7 +267,7 @@ export default function AdminDashboard() {
         {team.map((r, i) => {
           const cy = 64 + i * 21.8;
           return (
-            <div key={r[0]}>
+            <div key={`${r[0]}-${i}`}>
               <At x={26} y={cy - 6} className={`${cell} text-[15px] font-semibold`}>{r[0]}</At>
               {r.slice(1).map((v, j) => (
                 <At key={j} x={[203, 275, 346][j]} y={cy - 6} w={60} className={`${cell} text-center text-[15.5px] font-semibold`}>{v}</At>

@@ -8,7 +8,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { rangeQuery, useCrmQuery } from "@/lib/api/useCrmQuery";
 import { count, EMPTY, text, type CrmRecord } from "@/lib/crm/data";
 import {
   UserFrame,
@@ -39,7 +39,7 @@ export default function US023Performance() {
   const router = useRouter();
   const { show, node } = useUserNotice();
   const { can } = useCrmAccess();
-  const perf = useCrmQuery<CrmRecord>(can("training.view") ? "/performance" : null);
+  const perf = useCrmQuery<CrmRecord>(can("training.view") ? `/performance?${rangeQuery()}` : null);
   const [tab, setTab] = useState<Tab>("My performance");
   const [acknowledged, setAcknowledged] = useState(false);
 

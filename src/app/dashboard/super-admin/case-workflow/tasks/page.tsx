@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
-import SA017Tasks from "@/components/dashboards/super-admin/pages/SA017Tasks";
+import { Suspense } from "react";
+import OpsFrame from "@/ops/OpsFrame";
+import Screen from "@/ops/pages/TasksPage";
 
-export const metadata: Metadata = {
-  title: "Task Management | Super Admin",
-};
+export const metadata: Metadata = { title: "Field Tasks | Super Admin" };
 
 export default function Page() {
-  return <SA017Tasks />;
+  return (
+    <OpsFrame role="super-admin" screen="tasks">
+      <Suspense fallback={null}>
+        <Screen />
+      </Suspense>
+    </OpsFrame>
+  );
 }

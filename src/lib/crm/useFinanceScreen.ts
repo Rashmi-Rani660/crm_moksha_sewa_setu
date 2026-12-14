@@ -39,9 +39,9 @@ export function useFinanceScreen(spec: ScreenSpec, show: (msg: string) => void) 
   const expenses = useCrmQuery<CrmRecord[]>(canView && ["SA-039", "SA-042", "SA-043"].includes(spec.code) ? "/finance/expenses?limit=100" : null);
   const donations = useCrmQuery<CrmRecord[]>(canView && ["SA-040", "SA-041"].includes(spec.code) ? "/finance/donations?limit=100" : null);
   const donors = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-040" ? "/finance/donors?limit=100" : null);
-  const budgets = useCrmQuery<CrmRecord[]>(canView && ["SA-039", "SA-043"].includes(spec.code) ? "/finance/budgets?limit=100" : null);
+  const budgets = useCrmQuery<CrmRecord[]>(canView && ["SA-039", "SA-043"].includes(spec.code) ? "/finance/budgets" : null);
   const csr = useCrmQuery<CrmRecord[]>(canView && spec.code === "SA-044" ? "/finance/csr?limit=100" : null);
-  const funds = useCrmQuery<CrmRecord[]>(canView && ["SA-039", "SA-045"].includes(spec.code) ? "/finance/funds?limit=100" : null);
+  const funds = useCrmQuery<CrmRecord[]>(canView && ["SA-039", "SA-045"].includes(spec.code) ? "/finance/funds" : null);
   const utilisation = useCrmQuery<CrmRecord>(canView && spec.code === "SA-045" ? "/finance/fund-utilisation" : null);
 
   const s = summary.data;

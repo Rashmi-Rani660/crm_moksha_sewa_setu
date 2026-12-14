@@ -20,6 +20,13 @@ const subscribeDay = (listener: () => void) => {
   const timer = window.setInterval(listener, 60_000);
   return () => window.clearInterval(timer);
 };
+/**
+ * The current time, rounded down to the minute; 0 while prerendering on the server. Read the clock
+ * through this hook in render code: Cache Components refuses Date.now() / new Date() during prerender.
+ */
+export function useNowMinute(): number {
+  return useSyncExternalStore(subscribeDay, () => Math.floor(Date.now() / 60_000) * 60_000, () => 0);
+}
 export function useIstDay() {
   return useSyncExternalStore(subscribeDay, () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()), () => "");
 }
@@ -37,18 +44,22 @@ export function useResource(base: string | null, module: string, show: (message:
   const [selection, setSelection] = useState<{ base: string | null; id: string | null } | null>(null);
   const select = (id: string | null) => setSelection({ base, id });
   const allowed = base !== null && (access.can(`${module}.view`) || (base === "/notifications" && !!access.profile));
-  const list = useCrmQuery<unknown>(allowed ? `${base}${qs(options.paginated === false ? params : { page: 1, limit: 50, ...params })}` : null);
+  // A base may carry fixed filters (e.g. "/comms/conversations?channel=WHATSAPP"): merge them into the list query,
+  // and use the bare path for record URLs.
+  const [path, fixedQuery = ""] = (base ?? "").split("?");
+  const fixed = Object.fromEntries(new URLSearchParams(fixedQuery));
+  const list = useCrmQuery<unknown>(allowed ? `${path}${qs(options.paginated === false ? { ...fixed, ...params } : { page: 1, limit: 50, ...fixed, ...params })}` : null);
   const rows = records(options.rowsKey ? at(list.data, options.rowsKey) : list.data);
   const id = (selection?.base === base ? selection.id : null) ?? routeId ?? (typeof rows[0]?.id === "string" ? rows[0].id : null);
-  const detail = useCrmQuery<CrmRecord>(allowed && id && options.detail !== false ? `${base}/${encodeURIComponent(id)}` : null);
-  const summaryPath = options.summary === undefined ? `${base}/summary` : options.summary;
+  const detail = useCrmQuery<CrmRecord>(allowed && id && options.detail !== false ? `${path}/${encodeURIComponent(id)}` : null);
+  const summaryPath = options.summary === undefined ? `${path}/summary` : options.summary;
   const summary = useCrmQuery<CrmRecord>(allowed && summaryPath ? summaryPath : null);
   const mutation = useCrmMutation(show);
   const reload = () => { list.reload(); detail.reload(); summary.reload(); };
   async function action(actionPath: string, permission: string, body: CrmRecord = {}, method: "POST" | "PATCH" = "POST") {
     if (mutation.busy || detail.loading || !access.can(permission)) return;
     if (!detail.data || !id || number(detail.data.version) === undefined) { show("Select a record and wait for its current details to load."); return; }
-    const result = await mutation.run<CrmRecord>(`${base}/${encodeURIComponent(id)}${actionPath ? `/${actionPath}` : ""}`, {
+    const result = await mutation.run<CrmRecord>(`${path}/${encodeURIComponent(id)}${actionPath ? `/${actionPath}` : ""}`, {
       method, body: { ...body, version: detail.data.version },
     }, "Saved.");
     reload();

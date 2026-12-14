@@ -51,8 +51,8 @@ export function UserFrame({ code, active, title, children }: { code: string; act
 /** Footer as in the design: copyright + version left, enCodency right. */
 function PageFooter() {
   return (
-    <footer className="relative z-10 mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-[8px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
-      <p className="whitespace-nowrap">
+    <footer className="relative z-10 mt-4 flex flex-col lg:sticky lg:bottom-0 lg:z-20 items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] lg:flex-row lg:justify-between lg:mt-[8px] lg:h-[40px] lg:shrink-0 lg:gap-0 lg:pt-0 lg:text-[16px]">
+      <p className="text-center lg:whitespace-nowrap">
         © {siteConfig.copyrightYear} {siteConfig.trust}
         <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />
         <b className="font-bold text-[#0b0c36]">{siteConfig.name} CRM v1.0</b>
@@ -143,8 +143,8 @@ export function V({ v }: { v: ReactNode }) {
 export function Lines({ rows }: { rows: [string, ReactNode][] }) {
   return (
     <ul className="flex flex-col">
-      {rows.map(([k, v]) => (
-        <li key={k} className="flex min-h-[28px] items-center gap-[10px] border-b border-[#eef0f5] py-[3px] text-[15px] text-[#1a1d36] last:border-b-0">
+      {rows.map(([k, v], i) => (
+        <li key={`${k}-${i}`} className="flex min-h-[28px] items-center gap-[10px] border-b border-[#eef0f5] py-[3px] text-[15px] text-[#1a1d36] last:border-b-0">
           <span className="min-w-0 flex-1 truncate font-medium">{k}</span>
           <span className="shrink-0 whitespace-nowrap text-right font-bold text-[#0b0c36]">
             <V v={v} />

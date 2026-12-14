@@ -40,13 +40,13 @@ export function SuperAdminFrame({ active, children }: { active?: string; childre
 
 function PageFooter() {
   return (
-    <footer className="relative z-10 mt-4 flex lg:sticky lg:bottom-0 lg:z-20 flex-col items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] sm:flex-row sm:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
-      <p className="whitespace-nowrap">
+    <footer className="relative z-10 mt-4 flex lg:sticky lg:bottom-0 lg:z-20 flex-col items-center gap-2 border-t border-[#e3e7ef] bg-white px-2 pt-3 text-[15px] font-semibold text-[#1d1f33] lg:flex-row lg:justify-between lg:mt-0 lg:h-[40px] lg:gap-0 lg:pt-0 lg:text-[16px]">
+      <p className="text-center lg:whitespace-nowrap">
         © {siteConfig.copyrightYear} {siteConfig.trust}
         <span className="mx-[12px] inline-block h-[16px] w-[1.5px] translate-y-[3px] bg-[#3a3d55]" />
         <b className="font-bold text-[#0b0c36]">{siteConfig.name} CRM v1.0</b>
       </p>
-      <p className="flex items-center whitespace-nowrap">
+      <p className="flex flex-wrap items-center justify-center gap-y-1 text-center lg:flex-nowrap lg:whitespace-nowrap">
         Designed, Developed &amp; Maintained by
         <EncodencyBadge className="ml-[12px] h-[28px] min-w-[132px] px-2.5" nameClassName="text-[16px]" legalClassName="text-[11px]" sloganClassName="text-[9.5px]" />
       </p>

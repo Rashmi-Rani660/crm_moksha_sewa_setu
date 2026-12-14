@@ -75,11 +75,20 @@ export default function Sidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
   const { width, fontSize, iconSize, textX, iconX, pill, items, diyaShift = 0, rowHeight = 32, pillFontSize = spec.fontSize + 1.5, pillTextClass, goldClass, compactMotto } = spec;
+  // One dropdown open at a time, as an accordion: its entries sit under it and the rows below move down.
+  // Until the user picks one, the section of the current page is open (undefined = that default).
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const openLabel =
+    picked === undefined
+      ? (items.find((i) => i.children && activeChildHref(i.children, pathname)) ?? null)?.label ?? null
+      : picked;
+  const openIndex = items.findIndex((i) => i.label === openLabel && (i.children?.length ?? 0) > 0);
+  const openChildren = openIndex >= 0 ? items[openIndex].children! : [];
+  const dropHeight = openChildren.length ? openChildren.length * SUB_ROW + SUB_PAD * 2 : 0;
   return (
     <aside
-      style={{ width }}
+      style={{ width, minHeight: 901 + dropHeight }}
       className="relative h-full min-h-[901px] shrink-0 overflow-hidden bg-[linear-gradient(180deg,#00173e_0%,#011331_35%,#011230_70%,#021434_100%)] text-white lg:block"
     >
       {/* soft light along the right edge, as in the design */}
@@ -104,11 +113,12 @@ export default function Sidebar({
 
       <nav aria-label="Main">
         <ul>
-          {items.map((item) => {
-            const { label, icon: Icon, y, submenu, box, children, sub } = item;
+          {items.map((item, index) => {
+            const { label, icon: Icon, submenu, box, children, sub } = item;
+            const y = item.y + (openIndex >= 0 && index > openIndex ? dropHeight : 0);
             const href = item.href ?? (isHomeItem(item) ? homeHref(role) : sectionHref(role, label));
             const childMatch = Boolean(children?.some((c) => pathname === c.href || pathname?.startsWith(`${c.href}/`)));
-            const isOpen = openMenus[label] ?? false;
+            const isOpen = index === openIndex;
             // gold = current page; keep the blue heading pill everywhere
             const slug = slugify(label);
             const pathMatch =
@@ -139,7 +149,7 @@ export default function Sidebar({
                     <button
                       type="button"
                       aria-expanded={isOpen}
-                      onClick={() => setOpenMenus((prev) => ({ ...prev, [label]: !isOpen }))}
+                      onClick={() => setPicked(isOpen ? null : label)}
                       className={`relative flex h-full w-full items-center text-left transition-colors ${isCurrent && pillTextClass ? "text-[#0b0c36]" : ""} ${
                         kind === "gold" && goldClass
                           ? goldClass
@@ -167,31 +177,6 @@ export default function Sidebar({
                         <ChevronRight strokeWidth={2.4} className="absolute right-[10px] h-[13px] w-[13px]" />
                       )}
                     </button>
-                    {isOpen && (
-                      <ul className="mt-[4px] max-h-[210px] w-[205px] overflow-y-auto rounded-[8px] border border-white/15 bg-[#031942]/95 p-[4px] shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur [scrollbar-width:thin]">
-                        {children.map((sub) => {
-                          const subActive = pathname === sub.href;
-                          return (
-                            <li key={sub.href}>
-                              <Link
-                                href={sub.href}
-                                onClick={() => {
-                                  setOpenMenus((prev) => ({ ...prev, [label]: false }));
-                                  onNavigate?.();
-                                }}
-                                className={`block truncate rounded-[6px] px-[10px] py-[6px] text-[12.8px] leading-[1.2] transition-colors ${
-                                  subActive
-                                    ? "bg-[#f6c21a] font-semibold text-[#0b0c36]"
-                                    : "font-medium text-white/90 hover:bg-white/10 hover:text-white"
-                                }`}
-                              >
-                                {sub.label}
-                              </Link>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
                   </>
                 ) : (
                   <Link
@@ -231,12 +216,56 @@ export default function Sidebar({
               </li>
             );
           })}
+          {openIndex >= 0 && (
+            <li
+              style={{ top: items[openIndex].y + ROW_HALF + SUB_PAD, height: openChildren.length * SUB_ROW }}
+              className="absolute inset-x-0"
+            >
+              <ul style={{ left: iconX - 1 }} className="absolute inset-y-0 right-[10px] border-l border-white/20">
+                {openChildren.map((child) => {
+                  const subActive = child.href === activeChildHref(openChildren, pathname);
+                  return (
+                    <li key={child.href} style={{ height: SUB_ROW }}>
+                      <Link
+                        href={child.href}
+                        onClick={onNavigate}
+                        aria-current={subActive ? "page" : undefined}
+                        style={{ paddingLeft: textX - iconX - 2, fontSize: fontSize * 0.9 }}
+                        className={`relative flex h-full items-center whitespace-nowrap rounded-r-[6px] leading-none tracking-[-0.2px] transition-colors ${
+                          subActive
+                            ? "bg-white/10 font-semibold text-[#fdc006] before:absolute before:inset-y-[4px] before:left-[-1.5px] before:w-[3px] before:rounded-full before:bg-[#fdc006]"
+                            : "font-medium text-white/80 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        {child.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          )}
         </ul>
       </nav>
 
-      <div style={{ bottom: -diyaShift }} className="absolute inset-x-0">
+      {/* Decorative only: never take clicks from the menu rows it can overlap on short screens. */}
+      <div style={{ bottom: -diyaShift }} className="pointer-events-none absolute inset-x-0">
         <SidebarMotto compact={compactMotto} />
       </div>
     </aside>
   );
+}
+
+/** Height of one dropdown entry, and the space above and below the entries. */
+const SUB_ROW = 27;
+const SUB_PAD = 4;
+/** Half the height of a menu row (the open row's entries start just under it). */
+const ROW_HALF = 13;
+
+/** Href of the dropdown entry the page belongs to: an exact match, else the longest entry the path sits under. */
+function activeChildHref(children: readonly NavSubItem[], pathname: string | null): string | undefined {
+  if (!pathname) return undefined;
+  return children
+    .filter((c) => pathname === c.href || pathname.startsWith(`${c.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }

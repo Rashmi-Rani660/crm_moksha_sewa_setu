@@ -181,8 +181,8 @@ export default function US020ExpensesReimbursement() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((e) => (
-                  <tr key={text(e.id)} className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
+                {rows.map((e, i) => (
+                  <tr key={`${text(e.id)}-${i}`} className="h-[32px] border-b border-[#dce4ee] text-[14.2px] text-[#1a1d36]">
                     <td className="px-[8px]">{text(e.expenseNo ?? e.id)}</td>
                     <td className="px-[8px]">{text(at(e, "case.caseNo") ?? e.caseNo)}</td>
                     <td className="px-[8px]">{money(e.amount)}</td>

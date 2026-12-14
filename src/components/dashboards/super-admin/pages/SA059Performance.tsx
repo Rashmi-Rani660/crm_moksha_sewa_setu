@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Bell, CircleCheck, Layers, Radio, Users } from "lucide-react";
 import { useCrmAccess } from "@/lib/api/useCrmAccess";
-import { useCrmQuery } from "@/lib/api/useCrmQuery";
+import { rangeQuery, useCrmQuery } from "@/lib/api/useCrmQuery";
 import { count, EMPTY, records, text, type CrmRecord } from "@/lib/crm/data";
 import { humanize } from "@/lib/format";
 import { SuperAdminFrame, useNotice } from "@/components/dashboards/super-admin/kit";
@@ -48,7 +48,7 @@ const slaBars = [
 export default function SA059Performance() {
   const notice = useNotice();
   const { can } = useCrmAccess();
-  const perf = useCrmQuery<CrmRecord>(can("training.view") ? "/performance" : null);
+  const perf = useCrmQuery<CrmRecord>(can("training.view") ? `/performance?${rangeQuery()}` : null);
   const [tab, setTab] = useState<Tab>("Overview");
   const [q, setQ] = useState("");
   const [levelFilter, setLevelFilter] = useState<"All" | "Admin" | "User">("All");
@@ -89,7 +89,7 @@ export default function SA059Performance() {
 
       <Sa51Tabs tabs={tabs} value={tab} onChange={setTab} />
 
-      <div className="grid flex-1 gap-[10px] lg:grid-cols-2">
+      <div className="grid flex-1 grid-cols-1 gap-[10px] lg:grid-cols-2">
         <div className="flex flex-col gap-[10px]">
           <Panel title="Performance review register" bodyClassName="flex flex-col gap-[10px] pt-[6px]">
             <div>

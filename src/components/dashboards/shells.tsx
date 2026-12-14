@@ -26,6 +26,7 @@ import {
 import type { SidebarSpec } from "@/components/dashboards/Sidebar";
 import type { TopBarSpec } from "@/components/dashboards/TopBar";
 import type { Role } from "@/lib/auth/session";
+import { opsPage } from "@/ops/opsRoutes";
 
 /**
  * Per-role chrome: sidebar + top bar layout (design pixel values), the extra
@@ -147,9 +148,10 @@ export const shells: Record<Role, Shell> = {
         { label: "Approvals", icon: CircleCheckBig, y: 264 },
         { label: "Work Planner", icon: UsersRound, y: 298 },
         { label: "Team Management", icon: Network, y: 332 },
-        { label: "Requests & Cases", icon: FileText, y: 366 },
+        // Requests & Cases, Tasks & Workflow, Staff & Volunteers run on the same data as the apps and website (src/ops).
+        { label: "Requests & Cases", icon: FileText, y: 366, children: [{ label: "Sewa Requests", href: opsPage("requests", "admin") }, { label: "Cases", href: opsPage("cases", "admin") }] },
         { label: "Tasks & Workflow", icon: MessageSquareText, y: 400 },
-        { label: "Staff & Volunteers", icon: UserRound, y: 434 },
+        { label: "Staff & Volunteers", icon: UserRound, y: 434, children: [{ label: "Staff", href: opsPage("staff", "admin") }, { label: "Volunteers", href: opsPage("volunteers", "admin") }] },
         { label: "Fleet & Resources", icon: Link2, y: 468 },
         { label: "Communication Hub", icon: ChartColumn, y: 502 },
         { label: "Finance & Donations", icon: IndianRupee, y: 536 },
@@ -210,8 +212,22 @@ export const shells: Record<Role, Shell> = {
         { label: "City, Zone & Centres", icon: MapPin, y: 342 },
         { label: "Departments & Centres", icon: Layers, y: 372 },
         { label: "Master Data", icon: Layers, y: 402 },
-        { label: "Sewa Operations", icon: FileText, y: 432 },
-        { label: "Case & Workflow", icon: Network, y: 462 },
+        // Requests, staff, volunteers, cases and field tasks run on the same data as the apps and website (src/ops).
+        {
+          label: "Sewa Operations",
+          icon: FileText,
+          y: 432,
+          children: [
+            { label: "Sewa Requests", href: opsPage("requests", "super-admin") },
+            { label: "Staff", href: opsPage("staff", "super-admin") },
+            { label: "Volunteers", href: opsPage("volunteers", "super-admin") },
+            { label: "Live Monitoring", href: "/dashboard/super-admin/sewa-operations/live-monitoring" },
+            { label: "Fleet & Logistics", href: "/dashboard/super-admin/sewa-operations/fleet-logistics" },
+            { label: "Service Network", href: "/dashboard/super-admin/sewa-operations/service-network" },
+            { label: "Inventory", href: "/dashboard/super-admin/sewa-operations/inventory" },
+          ],
+        },
+        { label: "Case & Workflow", icon: Network, y: 462, children: [{ label: "Cases", href: opsPage("cases", "super-admin") }, { label: "Field Tasks", href: opsPage("tasks", "super-admin") }] },
         { label: "Communication Hub", icon: MessageSquareText, y: 492 },
         { label: "AI & Automation", icon: Settings, y: 522, href: "/dashboard/super-admin/automation-ai/ai-cost-usage" },
         { label: "Training & Excellence", icon: Award, y: 552 },
