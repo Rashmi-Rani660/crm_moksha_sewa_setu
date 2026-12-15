@@ -40,7 +40,8 @@ interface ApiRequestOptions extends RequestInit {
   timeoutMs?: number;
 }
 
-const isPublic = (path: string) => path.startsWith("/verify/");
+/** Only the staff-form OTP calls are public; /verify/inbox etc. are the CRM's own verifier desk. */
+const isPublic = (path: string) => /^\/verify\/(send|verify)-(email|phone)-otp/.test(path);
 const urlFor = (path: string) => `${isPublic(path) ? CMS_BASE_URL : OPS_BASE_URL}${path}`;
 
 async function send(path: string, init: RequestInit, timeoutMs = REQUEST_TIMEOUT_MS, retried = false): Promise<Response> {

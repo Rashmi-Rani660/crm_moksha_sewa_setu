@@ -172,6 +172,20 @@ export interface AssistanceRequest {
   status: AssistanceRequestStatus;
   duplicateOfRequestId?: string;
   duplicateNote?: string;
+  /** Request verifier's work (Verification Desk): who holds it, calls, outcome. */
+  verification?: {
+    verifierName?: string;
+    pickedAt?: string;
+    attempts?: { at: string; outcome: string; note?: string; byName?: string }[];
+    nextCallAt?: string;
+    note?: string;
+    verifiedAt?: string;
+    caseManagerName?: string;
+    rejectCode?: string;
+    rejectReason?: string;
+    rejectedAt?: string;
+    familyNotified?: boolean;
+  };
   /** Set on a converted request: the case it became (the list endpoint attaches it). */
   case?: { _id: string; caseId: string };
   createdAt: string;
@@ -299,6 +313,8 @@ export interface CaseSummary {
   status: CaseStatus;
   priority: CasePriority;
   caseManagerId?: string;
+  /** The manager who runs this case (CRM case manager), null when nobody does yet. */
+  caseManager?: { _id: string; name: string; phone?: string } | null;
   city: string;
   totalExpense: number;
   documentCount: number;
@@ -770,6 +786,10 @@ export interface Designation {
 
 export interface StaffMember {
   _id: string;
+  /** Works as a CRM case manager (runs cases in the CRM, never takes field tasks). */
+  isCaseManager?: boolean;
+  /** Has a CRM login as a request verifier. */
+  isRequestVerifier?: boolean;
   title?: string;
   name: string;
   username?: string;

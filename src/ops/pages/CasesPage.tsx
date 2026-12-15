@@ -25,6 +25,7 @@ import {
 import typography from "@/ops/PagesTypography.module.css";
 import { casesApi, SlaBreach } from "@/ops/lib/casesApi";
 import { CaseSummary, CaseStatus } from "@/ops/lib/types";
+import { useOpsMe } from "@/ops/lib/useOpsMe";
 import { CASE_STATUS_META, CASE_PRIORITY_META, formatDateTime } from "@/ops/lib/statusMeta";
 import {
   DateRangeFilter,
@@ -102,6 +103,15 @@ export default function CasesPage() {
   const [priorityFilter, setPriorityFilter] = useState("");
   const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>("ALL");
   const [search, setSearch] = useState("");
+  // CRM office: whose cases ("" all, "none" not given to a manager yet, or a manager's id).
+  const [managerFilter, setManagerFilter] = useState("");
+  const me = useOpsMe();
+  const isManager = Boolean(me?.isCaseManager);
+  const managerOptions = useMemo(() => {
+    const byId = new Map<string, string>();
+    cases.forEach((c) => c.caseManager && byId.set(c.caseManager._id, c.caseManager.name));
+    return [...byId.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [cases]);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
@@ -154,6 +164,8 @@ export default function CasesPage() {
       if (!inGroup(c.status, groupFilter)) return false;
       if (statusFilter && c.status !== statusFilter) return false;
       if (priorityFilter && c.priority !== priorityFilter) return false;
+      if (managerFilter === "none" && c.caseManager) return false;
+      if (managerFilter && managerFilter !== "none" && c.caseManager?._id !== managerFilter) return false;
       if (!matchesDateRange(c.createdAt, dateRangeFilter)) return false;
       if (q) {
         const haystack = [
@@ -170,7 +182,7 @@ export default function CasesPage() {
       }
       return true;
     });
-  }, [cases, groupFilter, statusFilter, priorityFilter, dateRangeFilter, search]);
+  }, [cases, groupFilter, statusFilter, priorityFilter, managerFilter, dateRangeFilter, search]);
 
   const totalPages = Math.max(1, Math.ceil(visible.length / perPage));
   const safePage = Math.min(page, totalPages);
@@ -191,6 +203,7 @@ export default function CasesPage() {
     setGroupFilter("");
     setStatusFilter("");
     setPriorityFilter("");
+    setManagerFilter("");
     setDateRangeFilter("ALL");
     setSearch("");
     setPage(1);
@@ -204,9 +217,11 @@ export default function CasesPage() {
       {/* HEADER */}
       <div className="flex flex-col gap-[12px] lg:flex-row lg:items-start lg:justify-between lg:gap-[20px]">
         <div>
-          <h1 className="text-[20px] font-semibold leading-[25px] tracking-[-0.35px] text-[#293681]">Cases</h1>
+          <h1 className="text-[20px] font-semibold leading-[25px] tracking-[-0.35px] text-[#293681]">{isManager ? "My Cases" : "Cases"}</h1>
           <p className="mt-[2px] text-[10px] font-semibold leading-[16px] text-slate-500">
-            Operational cases from verification through closure.
+            {isManager
+              ? "Cases given to you: assign field tasks to staff or volunteers, follow them and close the case."
+              : "Operational cases from verification through closure. Give each new case to a case manager."}
           </p>
         </div>
 
@@ -379,8 +394,31 @@ export default function CasesPage() {
                 <ChevronDown className="pointer-events-none absolute right-[8px] top-1/2 h-[11px] w-[11px] -translate-y-1/2 text-[#737b87]" />
               </div>
 
+              {/* CASE MANAGER (CRM office) */}
+              {!isManager && (
+                <div className="relative shrink-0">
+                  <select
+                    value={managerFilter}
+                    onChange={(e) => {
+                      setManagerFilter(e.target.value);
+                      setPage(1);
+                    }}
+                    className="h-[30px] appearance-none rounded-[6px] border border-[#e3e4e0] bg-white pl-[10px] pr-[26px] text-[8.5px] font-semibold text-[#374156] outline-none transition-colors hover:border-[#d2c9b3] focus:border-[#c39a43]"
+                    aria-label="Case manager"
+                  >
+                    <option value="">All managers</option>
+                    <option value="none">No manager yet</option>
+                    {managerOptions.map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* SEARCH */}
-              <div className="relative w-[190px] shrink-0">
+              <div className="relative w-full min-w-[160px] sm:w-[190px] sm:shrink-0">
                 <Search className="pointer-events-none absolute left-[9px] top-1/2 h-[11px] w-[11px] -translate-y-1/2 text-[#737b87]" />
                 <input
                   type="text"
@@ -412,13 +450,14 @@ export default function CasesPage() {
           >
             <table className="w-full min-w-[1040px] table-fixed border-collapse">
               <colgroup>
-                <col style={{ width: "15%" }} />
-                <col style={{ width: "17%" }} />
                 <col style={{ width: "14%" }} />
-                <col style={{ width: "10%" }} />
                 <col style={{ width: "15%" }} />
-                <col style={{ width: "7%" }} />
-                <col style={{ width: "12%" }} />
+                <col style={{ width: "11%" }} />
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "13%" }} />
+                <col style={{ width: "13%" }} />
+                <col style={{ width: "5%" }} />
+                <col style={{ width: "11%" }} />
                 <col style={{ width: "10%" }} />
               </colgroup>
 
@@ -429,6 +468,7 @@ export default function CasesPage() {
                   <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white">CITY</th>
                   <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white">PRIORITY</th>
                   <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white">STATUS</th>
+                  <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white">MANAGER</th>
                   <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white text-center">DOCS</th>
                   <th className="px-[7px] text-[8.5px] font-bold uppercase tracking-wider text-white whitespace-nowrap">OPENED</th>
                   <th className="px-[6px] text-[8.5px] font-bold uppercase tracking-wider text-white text-center">ACTIONS</th>
@@ -439,7 +479,7 @@ export default function CasesPage() {
                 {loading &&
                   Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={`loading-${idx}`} className="h-[52px] border-t border-[#E9ECF0]">
-                      <td colSpan={8} className="px-[10px]">
+                      <td colSpan={9} className="px-[10px]">
                         <div className="h-[10px] w-full animate-pulse rounded bg-[#F1F3F5]" />
                       </td>
                     </tr>
@@ -501,6 +541,20 @@ export default function CasesPage() {
                           </span>
                         </td>
 
+                        <td className="px-[7px] align-middle">
+                          {c.caseManager ? (
+                            <span className="block truncate text-[9px] font-bold text-[#182342]" title={c.caseManager.name}>
+                              {c.caseManager.name}
+                            </span>
+                          ) : ["CLOSED", "CANCELLED", "REJECTED"].includes(c.status) ? (
+                            <span className="text-[9px] font-semibold text-[#94a3b8]">—</span>
+                          ) : (
+                            <span className="inline-flex whitespace-nowrap rounded-full bg-[#fff4e5] px-[7px] py-[2px] text-[8px] font-bold uppercase tracking-wider text-[#b45309]">
+                              No manager
+                            </span>
+                          )}
+                        </td>
+
                         <td className="px-[7px] text-center align-middle text-[9px] font-bold text-[#182342]">
                           {c.documentCount}
                         </td>
@@ -537,7 +591,7 @@ export default function CasesPage() {
 
                 {!loading && pageRows.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="h-[140px] text-center text-xs font-semibold text-[#667085]">
+                    <td colSpan={9} className="h-[140px] text-center text-xs font-semibold text-[#667085]">
                       {cases.length === 0
                         ? "No cases yet. Convert a request into a case from the Requests page."
                         : "No cases found matching the criteria."}
@@ -597,7 +651,7 @@ export default function CasesPage() {
         </main>
 
         {/* RIGHT SIDEBAR */}
-        <aside className="w-[255px] min-w-0 space-y-[13px]">
+        <aside className="grid w-full min-w-0 grid-cols-1 content-start gap-[13px] sm:grid-cols-2 xl:w-[255px] xl:grid-cols-1">
           <SidebarCard title="Case Summary">
             <SidebarDonut
               total={total}

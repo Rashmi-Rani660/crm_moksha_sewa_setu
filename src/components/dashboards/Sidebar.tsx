@@ -9,6 +9,56 @@ import { isHomeItem, homeHref, sectionHref, slugify } from "@/components/dashboa
 import type { Role } from "@/lib/auth/session";
 import SidebarMotto from "@/components/dashboards/SidebarMotto";
 import { siteConfig } from "@/lib/config/site";
+import { commsPage, opsPage, type OpsRole } from "@/ops/opsRoutes";
+import { useOpsMe } from "@/ops/lib/useOpsMe";
+import type { OpsMe } from "@/ops/lib/managersApi";
+import { MANAGER_TEAM_PAGE } from "@/ops/components/ManagerTeamLive";
+
+/** Entries a case manager does not use (the CRM office's): requests, staff, and the app chat / calls monitor. */
+function officeOnlyHrefs(role: Role): Set<string> {
+  if (role !== "admin" && role !== "super-admin") return new Set();
+  const r: OpsRole = role;
+  return new Set([opsPage("requests", r), opsPage("requests/new", r), opsPage("staff", r), commsPage("chat", "overview", r), commsPage("calls", "overview", r)]);
+}
+
+/**
+ * Rows a case manager keeps (by label): their cases and tasks, chats and calls with the field team, and their
+ * own planner / training / reports. The CRM office's rows (approvals, team, staff, fleet, finance …) are hidden.
+ */
+const MANAGER_ROWS = new Set(["Dashboard", "Notifications", "Work Planner", "Requests & Cases", "Tasks & Workflow", "Communication Hub", "Training & Performance", "Reports & Knowledge Base"]);
+/** A case manager's Communication Hub: their own chats and calls with staff and volunteers. */
+const MANAGER_COMMS = [{ label: "Team Chat & Calls", href: MANAGER_TEAM_PAGE }];
+
+/** Rows a request verifier keeps (by label), and the request pages they use. */
+const VERIFIER_ROWS = new Set(["Dashboard", "Notifications", "Work Planner", "Requests & Cases", "Training & Performance", "Reports & Knowledge Base"]);
+
+function menuFor(specItems: NavItem[], role: Role, me: OpsMe | null): NavItem[] {
+  if (role !== "admin" && role !== "super-admin") return specItems;
+  const r: OpsRole = role;
+  const desk = opsPage("verification", r);
+  if (me?.isVerifier) {
+    const keep = new Set([desk, opsPage("requests", r)]);
+    const rows = specItems
+      .filter((i) => VERIFIER_ROWS.has(i.label))
+      .map((i) => (i.children ? { ...i, children: i.children.filter((c) => keep.has(c.href)) } : i));
+    const pitch = specItems.length > 1 ? specItems[1].y - specItems[0].y : 34;
+    return rows.map((i, n) => ({ ...i, y: specItems[0].y + n * pitch, pill: n === 0 ? i.pill : i.pill === "gold" ? undefined : i.pill }));
+  }
+  // Rows sit on fixed y positions: close the gaps the hidden rows leave.
+  const pitch = specItems.length > 1 ? specItems[1].y - specItems[0].y : 34;
+  const respace = (rows: NavItem[]) => rows.map((i, n) => ({ ...i, y: specItems[0].y + n * pitch, pill: n === 0 ? i.pill : i.pill === "gold" ? undefined : i.pill }));
+  if (me?.isCaseManager && role === "admin") {
+    const hidden = officeOnlyHrefs(role);
+    hidden.add(desk);
+    return respace(
+      specItems
+        .filter((i) => MANAGER_ROWS.has(i.label))
+        .map((i) => (i.label === "Communication Hub" ? { ...i, children: MANAGER_COMMS } : i.children ? { ...i, children: i.children.filter((c) => !hidden.has(c.href)) } : i))
+    );
+  }
+  const hidden = new Set<string>([desk]);
+  return specItems.map((i) => (i.children ? { ...i, children: i.children.filter((c) => !hidden.has(c.href)) } : i));
+}
 
 export type NavSubItem = {
   label: string;
@@ -75,7 +125,11 @@ export default function Sidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const { width, fontSize, iconSize, textX, iconX, pill, items, diyaShift = 0, rowHeight = 32, pillFontSize = spec.fontSize + 1.5, pillTextClass, goldClass, compactMotto } = spec;
+  const me = useOpsMe();
+  const { width, fontSize, iconSize, textX, iconX, pill, items: specItems, diyaShift = 0, rowHeight = 32, pillFontSize = spec.fontSize + 1.5, pillTextClass, goldClass, compactMotto } = spec;
+  // A case manager's menu leaves out the CRM office's entries; a request verifier's is the Verification
+  // Desk and a few personal pages; only a verifier sees the Verification Desk.
+  const items = menuFor(specItems, role, me);
   // One dropdown open at a time, as an accordion: its entries sit under it and the rows below move down.
   // Until the user picks one, the section of the current page is open (undefined = that default).
   const [picked, setPicked] = useState<string | null | undefined>(undefined);

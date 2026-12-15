@@ -1058,16 +1058,9 @@ export default function AddNewRequestPage() {
                     )
                   }
                 >
+                  {/* A request is converted or rejected only by a request verifier (Verification Desk). */}
                   <option value="SUBMITTED">
-                    New
-                  </option>
-
-                  <option value="CONVERTED">
-                    Converted (opens a case)
-                  </option>
-
-                  <option value="REJECTED">
-                    Rejected
+                    New — goes to the request verifiers
                   </option>
                 </SelectBox>
               </FormField>

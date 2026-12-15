@@ -26,7 +26,7 @@ import {
 import type { SidebarSpec } from "@/components/dashboards/Sidebar";
 import type { TopBarSpec } from "@/components/dashboards/TopBar";
 import type { Role } from "@/lib/auth/session";
-import { opsPage } from "@/ops/opsRoutes";
+import { commsPage, opsPage } from "@/ops/opsRoutes";
 
 /**
  * Per-role chrome: sidebar + top bar layout (design pixel values), the extra
@@ -149,11 +149,21 @@ export const shells: Record<Role, Shell> = {
         { label: "Work Planner", icon: UsersRound, y: 298 },
         { label: "Team Management", icon: Network, y: 332 },
         // Requests & Cases, Tasks & Workflow, Staff & Volunteers run on the same data as the apps and website (src/ops).
-        { label: "Requests & Cases", icon: FileText, y: 366, children: [{ label: "Sewa Requests", href: opsPage("requests", "admin") }, { label: "Cases", href: opsPage("cases", "admin") }] },
+        { label: "Requests & Cases", icon: FileText, y: 366, children: [{ label: "Verification Desk", href: opsPage("verification", "admin") }, { label: "Sewa Requests", href: opsPage("requests", "admin") }, { label: "Cases", href: opsPage("cases", "admin") }] },
         { label: "Tasks & Workflow", icon: MessageSquareText, y: 400 },
         { label: "Staff & Volunteers", icon: UserRound, y: 434, children: [{ label: "Staff", href: opsPage("staff", "admin") }, { label: "Volunteers", href: opsPage("volunteers", "admin") }] },
         { label: "Fleet & Resources", icon: Link2, y: 468 },
-        { label: "Communication Hub", icon: ChartColumn, y: 502 },
+        // App chat and app calls (from the CMS admin) sit in Communication Hub next to its own screens (src/ops).
+        {
+          label: "Communication Hub",
+          icon: ChartColumn,
+          y: 502,
+          children: [
+            { label: "Communication Centre", href: "/dashboard/admin/communication-hub" },
+            { label: "Moksha Sewa Chat", href: commsPage("chat", "overview", "admin") },
+            { label: "Moksha Sewa Calls", href: commsPage("calls", "overview", "admin") },
+          ],
+        },
         { label: "Finance & Donations", icon: IndianRupee, y: 536 },
         { label: "Training & Performance", icon: ShieldCheck, y: 570 },
         { label: "Reports & Knowledge Base", icon: List, y: 604 },
@@ -228,7 +238,17 @@ export const shells: Record<Role, Shell> = {
           ],
         },
         { label: "Case & Workflow", icon: Network, y: 462, children: [{ label: "Cases", href: opsPage("cases", "super-admin") }, { label: "Field Tasks", href: opsPage("tasks", "super-admin") }] },
-        { label: "Communication Hub", icon: MessageSquareText, y: 492 },
+        // App chat and app calls (from the CMS admin) sit in Communication Hub next to its own screens (src/ops).
+        {
+          label: "Communication Hub",
+          icon: MessageSquareText,
+          y: 492,
+          children: [
+            { label: "Communication Centre", href: "/dashboard/super-admin/communication-hub" },
+            { label: "Moksha Sewa Chat", href: commsPage("chat", "overview", "super-admin") },
+            { label: "Moksha Sewa Calls", href: commsPage("calls", "overview", "super-admin") },
+          ],
+        },
         { label: "AI & Automation", icon: Settings, y: 522, href: "/dashboard/super-admin/automation-ai/ai-cost-usage" },
         { label: "Training & Excellence", icon: Award, y: 552 },
         { label: "Integrations & API", icon: Link2, y: 582 },

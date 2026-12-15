@@ -10,14 +10,13 @@ import {
   type ReactNode,
 } from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import {
   AlertTriangle,
   BarChart3,
   CalendarDays,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -40,13 +39,11 @@ import {
   Siren,
   UserRound,
   Users,
-  XCircle,
 } from "lucide-react";
 
 import { requestsApi } from "@/ops/lib/requestsApi";
 import {
   AssistanceRequest,
-  CasePriority,
 } from "@/ops/lib/types";
 
 import {
@@ -241,21 +238,12 @@ export default function RequestsPage() {
   ] =
     useState<RequestTab>("");
 
+  // "?open=<id>" (from the new-request popup) opens that request.
+  const searchParams = useSearchParams();
   const [
     selectedId,
     setSelectedId,
-  ] = useState("");
-
-  const [
-    priority,
-    setPriority,
-  ] =
-    useState<CasePriority>(
-      "NORMAL"
-    );
-
-  const [busy, setBusy] =
-    useState(false);
+  ] = useState(searchParams.get("open") ?? "");
 
   const [error, setError] =
     useState("");
@@ -534,72 +522,6 @@ export default function RequestsPage() {
     null;
 
   /* ==========================================================
-     CONVERT
-  ========================================================== */
-
-  const handleConvert =
-    async () => {
-      if (!selected) {
-        return;
-      }
-
-      setBusy(true);
-      setError("");
-
-      try {
-        const kase =
-          await requestsApi.convertToCase(
-            selected._id,
-            priority
-          );
-
-        router.push(
-          opsHref(`/cases/${kase._id}`)
-        );
-      } catch (err) {
-        setError(
-          err instanceof
-            ApiRequestError
-            ? err.message
-            : "Could not convert this request."
-        );
-      } finally {
-        setBusy(false);
-      }
-    };
-
-  /* ==========================================================
-     REJECT
-  ========================================================== */
-
-  const handleReject =
-    async () => {
-      if (!selected) {
-        return;
-      }
-
-      setBusy(true);
-      setError("");
-
-      try {
-        await requestsApi.reject(
-          selected._id
-        );
-
-        await load();
-      } catch (err) {
-        setError(
-          err instanceof
-            ApiRequestError
-            ? err.message
-            : "Could not reject this request."
-        );
-      } finally {
-        setBusy(false);
-      }
-    };
-
-  /* ==========================================================
      SELECT REQUEST
   ========================================================== */
 
@@ -610,7 +532,6 @@ export default function RequestsPage() {
       request._id
     );
 
-    setPriority("NORMAL");
     setError("");
   }
 
@@ -2268,190 +2189,9 @@ export default function RequestsPage() {
                   )}
                 </DetailSection>
 
-                {/* ACTION SECTION */}
+                {/* ACTION SECTION — requests are verified, converted or rejected only by a request verifier (Verification Desk). */}
 
-                {selected.status ===
-                  "SUBMITTED" && (
-                    <>
-                      <div
-                        className="
-                        mt-[13px]
-                      "
-                      >
-                        <label
-                          className="
-                          mb-[5px]
-                          block
-                          text-[9px]
-                          font-semibold
-                          text-[#273A70]
-                        "
-                        >
-                          Case Priority
-                        </label>
-
-                        <div className="relative">
-                          <select
-                            value={
-                              priority
-                            }
-                            disabled={
-                              busy
-                            }
-                            onChange={(
-                              event
-                            ) =>
-                              setPriority(
-                                event
-                                  .target
-                                  .value as CasePriority
-                              )
-                            }
-                            className="
-                              h-[33px]
-                              w-full
-                              appearance-none
-                              rounded-[5px]
-                              border
-                              border-[#DDE3E9]
-                              bg-white
-                              px-[10px]
-                              pr-[28px]
-                              text-[9px]
-                              font-semibold
-                              text-[#182A65]
-                              outline-none
-                            "
-                          >
-                            <option value="LOW">
-                              Low
-                            </option>
-
-                            <option value="NORMAL">
-                              Normal
-                            </option>
-
-                            <option value="HIGH">
-                              High
-                            </option>
-
-                            <option value="CRITICAL">
-                              Critical
-                            </option>
-                          </select>
-
-                          <ChevronDown
-                            size={11}
-                            className="
-                              pointer-events-none
-                              absolute
-                              right-[9px]
-                              top-1/2
-                              -translate-y-1/2
-                              text-[#182A65]
-                            "
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={
-                          handleConvert
-                        }
-                        disabled={
-                          busy
-                        }
-                        className="
-                        mt-[10px]
-                        flex
-                        h-[34px]
-                        w-full
-                        items-center
-                        justify-center
-                        gap-[7px]
-                        rounded-[4px]
-                        bg-[#005F2E]
-                        text-[9px]
-                        font-semibold
-                        text-white
-                        disabled:opacity-60
-                      "
-                      >
-                        <Check
-                          size={12}
-                        />
-
-                        {busy
-                          ? "Processing..."
-                          : "Convert to Case"}
-                      </button>
-
-                      <div
-                        className="
-                        mt-[8px]
-                        grid
-                        grid-cols-2
-                        gap-[8px]
-                      "
-                      >
-                        <button
-                          type="button"
-                          onClick={
-                            handleReject
-                          }
-                          disabled={
-                            busy
-                          }
-                          className="
-                          flex
-                          h-[34px]
-                          items-center
-                          justify-center
-                          gap-[6px]
-                          rounded-[4px]
-                          border
-                          border-[#F1D2D2]
-                          bg-white
-                          text-[9px]
-                          font-semibold
-                          text-[#CB4040]
-                          disabled:opacity-60
-                        "
-                        >
-                          <XCircle
-                            size={12}
-                          />
-
-                          Reject
-                        </button>
-
-                        <button
-                          type="button"
-                          className="
-                          flex
-                          h-[34px]
-                          items-center
-                          justify-center
-                          gap-[6px]
-                          rounded-[4px]
-                          border
-                          border-[#DDE3E9]
-                          bg-white
-                          text-[9px]
-                          font-semibold
-                          text-[#182A65]
-                        "
-                        >
-                          <Eye
-                            size={12}
-                          />
-
-                          Full Details
-                        </button>
-                      </div>
-                    </>
-                  )}
+                <VerificationStatus request={selected} />
 
                 {selected.status ===
                   "CONVERTED" && (
@@ -3202,5 +2942,43 @@ function QuickAction({
           </span>
         )}
     </button>
+  );
+}
+
+/** Where the request stands with the request verifiers (the CRM office follows it here; it does not act). */
+function VerificationStatus({ request }: { request: AssistanceRequest }) {
+  const v = request.verification;
+  const when = (iso?: string) =>
+    iso ? new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) : "";
+  const calls = v?.attempts?.length ?? 0;
+  return (
+    <div className="mt-[13px] rounded-[5px] border border-[#E0E5EA] bg-[#FAFBFC] px-[9px] py-[8px] text-[9px] leading-[13px] text-[#273A70]">
+      <div className="mb-[3px] font-bold uppercase tracking-wider text-[#304575]">Verification</div>
+      {request.status === "SUBMITTED" ? (
+        v?.verifierName ? (
+          <p>
+            Being verified by <b>{v.verifierName}</b> since {when(v.pickedAt)} · {calls ? `${calls} call${calls > 1 ? "s" : ""}` : "not called yet"}
+            {v.nextCallAt ? ` · call back ${when(v.nextCallAt)}` : ""}
+          </p>
+        ) : (
+          <p className="font-semibold text-[#B45309]">Waiting for a request verifier to pick it up.</p>
+        )
+      ) : request.status === "CONVERTED" ? (
+        <p>
+          {v?.verifierName ? <>Verified by <b>{v.verifierName}</b> {when(v.verifiedAt)}</> : "Converted to a case"}
+          {v?.caseManagerName ? <> · case manager <b>{v.caseManagerName}</b></> : null}
+          {v?.note ? <span className="mt-[3px] block text-[#415178]">“{v.note}”</span> : null}
+        </p>
+      ) : (
+        <p>
+          Rejected{v?.verifierName ? <> by <b>{v.verifierName}</b></> : null} {when(v?.rejectedAt)}
+          {v?.rejectReason ? <span className="mt-[3px] block text-[#415178]">Told the family: “{v.rejectReason}”</span> : null}
+          {v ? <span className="mt-[3px] block">{v.familyNotified ? "Message sent to the family." : "No message reached the family."}</span> : null}
+        </p>
+      )}
+      {request.status === "SUBMITTED" ? (
+        <p className="mt-[4px] text-[8.5px] text-slate-500">Only a request verifier converts or rejects a request, on the Verification Desk.</p>
+      ) : null}
+    </div>
   );
 }

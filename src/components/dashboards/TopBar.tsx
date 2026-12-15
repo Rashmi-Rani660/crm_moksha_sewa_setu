@@ -1,5 +1,9 @@
 "use client";
 
+import { useOpsMe } from "@/ops/lib/useOpsMe";
+import VerifierAlerts from "@/ops/components/VerifierAlerts";
+import ManagerAlerts from "@/ops/components/ManagerAlerts";
+import ManagerTeamLive from "@/ops/components/ManagerTeamLive";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type CSSProperties } from "react";
@@ -60,6 +64,10 @@ export default function TopBar({ spec, role, menuOpen }: { spec: TopBarSpec; rol
   );
 
   return (
+    <>
+      <VerifierAlerts role={role} />
+      <ManagerAlerts role={role} />
+      <ManagerTeamLive role={role} />
     <header className="relative z-30 border-b lg:h-[60px] border-[#dfe3ec] bg-[#fbfcfe] shadow-[0_2px_6px_rgba(30,45,90,0.06)] lg:absolute lg:inset-x-0 lg:top-0">
       {/* Below lg: compact bar */}
       <div className="lg:hidden">
@@ -129,6 +137,7 @@ export default function TopBar({ spec, role, menuOpen }: { spec: TopBarSpec; rol
         </div>
       </div>
     </header>
+    </>
   );
 }
 
@@ -452,7 +461,10 @@ function ProfileMenu({
   const { session } = useAuthSession();
   const { open, setOpen, ref } = usePopover();
   // The signed-in person, not the design placeholder.
-  const user = { name: session?.name ?? "\u2014", role: session ? ACCESS_LEVEL_LABEL[session.accessLevel] : "\u2014" };
+  const me = useOpsMe();
+  // Case managers and request verifiers work at Admin level but are shown by the job they do.
+  const roleLabel = me?.isCaseManager ? "Case Manager" : me?.isVerifier ? "Request Verifier" : session ? ACCESS_LEVEL_LABEL[session.accessLevel] : "\u2014";
+  const user = { name: session?.name ?? "\u2014", role: roleLabel };
 
   return (
     <div ref={ref} className="relative">

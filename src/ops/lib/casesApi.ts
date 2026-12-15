@@ -13,8 +13,10 @@ import {
 } from "./types";
 
 export const casesApi = {
-  list: (filters?: { status?: CaseStatus; city?: string; priority?: CasePriority }) => {
+  /** `caseManagerId`: one manager's cases, or "none" for open cases nobody manages yet. */
+  list: (filters?: { status?: CaseStatus; city?: string; priority?: CasePriority; caseManagerId?: string }) => {
     const params = new URLSearchParams();
+    if (filters?.caseManagerId) params.set("caseManagerId", filters.caseManagerId);
     if (filters?.status) params.set("status", filters.status);
     if (filters?.city) params.set("city", filters.city);
     if (filters?.priority) params.set("priority", filters.priority);
@@ -22,6 +24,9 @@ export const casesApi = {
     return api.get<CaseSummary[]>(`/cases/admin${query ? `?${query}` : ""}`);
   },
   getById: (id: string) => api.get<CaseDetail>(`/cases/admin/${id}`),
+  /** Give the case to a case manager, or hand it over to another one (`note`: why). */
+  assignManager: (id: string, caseManagerId: string, note?: string) =>
+    api.patch<CaseSummary>(`/cases/admin/${id}/assign`, { caseManagerId, note }),
   transitionStatus: (id: string, toStatus: CaseStatus, note?: string) =>
     api.patch<CaseSummary>(`/cases/admin/${id}/status`, { toStatus, note }),
   verify: (id: string, input: { outcome: VerificationStatus; method: string; note: string }) =>

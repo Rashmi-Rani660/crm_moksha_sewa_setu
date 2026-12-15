@@ -22,6 +22,8 @@ import { Pill, SidebarCard, TagBadge } from "@/ops/components/ui/ListKit";
 import { casesApi, NearestVolunteer } from "@/ops/lib/casesApi";
 import { volunteersApi } from "@/ops/lib/volunteersApi";
 import { expenseCategoriesApi } from "@/ops/lib/expenseCategoriesApi";
+import CaseTeamChat from "@/ops/components/teamMessages/CaseTeamChat";
+import CaseManagerCard from "@/ops/components/CaseManagerCard";
 import {
   CaseDetail,
   CaseStatus,
@@ -456,7 +458,8 @@ export default function CaseDetailPage() {
             title={`Field Tasks — Mobile (${kase.tasks?.length ?? 0})`}
             icon={ClipboardList}
             action={
-              !caseClosedOut ? (
+              // Field tasks are assigned once the case has a manager (see Case Manager on the right).
+              !caseClosedOut && kase.caseManager ? (
                 <Link
                   href={opsHref(`/tasks?case=${encodeURIComponent(kase.caseId)}`)}
                   className="flex h-[22px] items-center rounded-[4px] bg-[#293681] px-[9px] text-[8.5px] font-semibold text-white transition hover:bg-[#1f2a68]"
@@ -495,6 +498,7 @@ export default function CaseDetailPage() {
           </Panel>
 
           {/* Staff-volunteer chats about this case */}
+          <CaseTeamChat caseId={kase.caseId} />
 
           {/* Volunteer assignments */}
           <Panel title={`Volunteers Assigned (${kase.assignments.length})`} icon={HandHeart}>
@@ -713,6 +717,7 @@ export default function CaseDetailPage() {
 
         {/* RIGHT SIDEBAR */}
         <aside className="flex min-w-0 flex-col gap-[13px]">
+          <CaseManagerCard kase={kase} onChanged={load} />
           <SidebarCard title="Case Summary">
             <div className="divide-y divide-[#f0f0ec]">
               <SummaryRow label="Status">

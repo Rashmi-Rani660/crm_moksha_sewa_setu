@@ -41,6 +41,18 @@ import { uploadApi } from "@/ops/lib/uploadApi";
 import { StaffMember, Role, StaffStatus, Department, Designation } from "@/ops/lib/types";
 import { formatDateTime } from "@/ops/lib/statusMeta";
 import { ApiRequestError } from "@/ops/lib/api";
+import { useOpsMe } from "@/ops/lib/useOpsMe";
+
+/** System Role of case managers (CMS role slug). */
+const CASE_MANAGER_SLUG = "case_manager";
+/** System Role of request verifiers (CMS role slug): they verify new requests on the CRM Verification Desk. */
+const VERIFIER_SLUG = "request_verifier";
+/** System Roles that come with a CRM login (made together with the staff account, Super Admin only). */
+const CRM_JOB_SLUGS = new Set([CASE_MANAGER_SLUG, VERIFIER_SLUG]);
+const CRM_JOB_HELP: Record<string, string> = {
+  [CASE_MANAGER_SLUG]: "A CRM login is made with this account: the CRM gives them cases, they assign field tasks to staff or volunteers and close the cases. Never offered as a field worker.",
+  [VERIFIER_SLUG]: "A CRM login is made with this account: every new request pops up for them; they call the family, then open the case (choosing its case manager) or reject it. Never offered as a field worker.",
+};
 
 const EMPTY_FORM: InviteStaffInput = {
   title: "Mr.",
@@ -190,6 +202,9 @@ function FilterSelect({
 
 export default function StaffPage() {
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const me = useOpsMe();
+  // System Role "Case Manager": the person runs cases in the CRM (a CRM login is made with the account).
+  // Only a Super Admin gives it; a manager's role is changed in Users & Access Control, not here.
   const [roles, setRoles] = useState<Role[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
@@ -207,7 +222,7 @@ export default function StaffPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const [createdCredential, setCreatedCredential] = useState<{ email: string; password: string } | null>(null);
+  const [createdCredential, setCreatedCredential] = useState<{ email: string; password: string; job?: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingSignature, setUploadingSignature] = useState(false);
@@ -224,6 +239,10 @@ export default function StaffPage() {
   const [phoneOtpSent, setPhoneOtpSent] = useState(false);
   const [sendingPhoneOtp, setSendingPhoneOtp] = useState(false);
   const [verifyingPhoneOtp, setVerifyingPhoneOtp] = useState(false);
+
+  const jobSlugOf = (roleId: string) => roles.find((r) => r._id === roleId && CRM_JOB_SLUGS.has(r.slug))?.slug;
+  const editingMember = editingId ? staff.find((m) => m._id === editingId) : undefined;
+  const editingManager = Boolean(editingMember?.isCaseManager || editingMember?.isRequestVerifier);
 
   const load = () => {
     setLoading(true);
@@ -460,7 +479,7 @@ export default function StaffPage() {
     setError("");
     try {
       const result = await staffApi.invite(form);
-      setCreatedCredential({ email: form.email, password: result.temporaryPassword });
+      setCreatedCredential({ email: form.email, password: result.temporaryPassword, job: jobSlugOf(form.roleId) });
       load();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : "Could not create this staff account.");
@@ -805,6 +824,16 @@ From their next click they must set up two-factor (an authenticator app) to keep
                     <span className="inline-block rounded-[3px] bg-[#f1f5f9] px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-700 border border-[#e2e8f0]">
                       {s.roleName ?? "—"}
                     </span>
+                    {s.isCaseManager ? (
+                      <span className="mt-1 block w-fit rounded-[4px] border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700">
+                        Case Manager
+                      </span>
+                    ) : null}
+                    {s.isRequestVerifier ? (
+                      <span className="mt-1 block w-fit rounded-[4px] border border-teal-200 bg-teal-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-teal-700">
+                        Request Verifier
+                      </span>
+                    ) : null}
                   </td>
 
                   {/* Status */}
@@ -915,6 +944,11 @@ From their next click they must set up two-factor (an authenticator app) to keep
                   <p className="text-slate-600 text-[11px]">
                     Share this temporary password with <strong>{createdCredential.email}</strong>:
                   </p>
+                  {createdCredential.job ? (
+                    <p className="rounded-[5px] border border-indigo-200 bg-indigo-50 px-2 py-1.5 text-[10.5px] text-indigo-800">
+                      {createdCredential.job === VERIFIER_SLUG ? "Request verifier" : "Case manager"}: they sign in to the Sewa Setu CRM with their mobile number and this password.
+                    </p>
+                  ) : null}
                   <div className="flex items-center gap-2 rounded-[5px] border border-[#cbd5e1] bg-[#f8fafc] px-3 py-1.5 font-mono text-xs">
                     <span className="flex-1 select-all font-bold text-[#0f172a]">{createdCredential.password}</span>
                     <button onClick={copyPassword} className="text-slate-500 hover:text-[#0f172a]">
@@ -1063,15 +1097,22 @@ From their next click they must set up two-factor (an authenticator app) to keep
                           required
                           value={form.roleId}
                           onChange={(e) => setForm({ ...form, roleId: e.target.value })}
-                          className="h-[28px] w-full rounded-[4px] border border-[#cbd5e1] bg-white px-1.5 text-[10.5px] font-medium text-[#0f172a] focus:border-[#233D4D] focus:outline-none"
+                          disabled={editingManager}
+                          title={editingManager ? "This person's CRM role is changed in Users & Access Control" : undefined}
+                          className="h-[28px] w-full rounded-[4px] border border-[#cbd5e1] bg-white px-1.5 text-[10.5px] font-medium text-[#0f172a] focus:border-[#233D4D] focus:outline-none disabled:bg-[#f1f5f9]"
                         >
                           <option value="">Select role…</option>
-                          {roles.map((r) => (
-                            <option key={r._id} value={r._id}>
-                              {r.name}
-                            </option>
-                          ))}
+                          {roles
+                            .filter((r) => !CRM_JOB_SLUGS.has(r.slug) || me?.canMakeManagers || r._id === form.roleId)
+                            .map((r) => (
+                              <option key={r._id} value={r._id}>
+                                {CRM_JOB_SLUGS.has(r.slug) ? `${r.name} (works in Sewa Setu CRM)` : r.name}
+                              </option>
+                            ))}
                         </select>
+                        {jobSlugOf(form.roleId) && !editingManager ? (
+                          <p className="mt-1 text-[9.5px] font-medium leading-snug text-indigo-700">{CRM_JOB_HELP[jobSlugOf(form.roleId) ?? ""]}</p>
+                        ) : null}
                       </div>
                     </div>
                   </div>
